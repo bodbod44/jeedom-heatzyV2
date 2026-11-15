@@ -158,10 +158,11 @@ class HttpGizwits {
      * @return Un tableau associatif ou false en cas d'erreur
      */
 //class HttpGizwits
-    public static function Bindings($UserToken) {
-        
+    public static function Bindings() {
+
+        $UserToken = config::byKey('UserToken','heatzy','');        
         if(empty($UserToken)){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': argument invalide');
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Token invalide');
             return false;
         }
         

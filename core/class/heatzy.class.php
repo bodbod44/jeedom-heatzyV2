@@ -50,7 +50,8 @@ class heatzy extends eqLogic {
      *      aux valeurs supportées par les devices
      */
 //class heatzy extends eqLogic
-    public static $_HeatzyMode = array('Confort', 'Eco', 'HorsGel', 'Off','Confort-1','Confort-2');
+    public static $_HeatzyMode  = array('Confort', 'Eco', 'HorsGel', 'Off','Confort-1','Confort-2');
+    public static $_HeatzyMode2 = array('cft', 'eco', 'fro', 'off','cft1','cft2');
 
     /**
      * @brief La fonction deamon_info() sera appelée par le core lors de l’affichage du cadre suivant dans la page de configuration de votre plugin
@@ -404,7 +405,7 @@ class heatzy extends eqLogic {
             }
         }
         else {       /// Premiere version du module pilote
-          	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Premiere version du module pilote (V2) '.$aDevice['attr']['mode'] );
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Premiere version du module pilote (V2) '.$aDevice['attr']['mode'] );
             //# Heatzy Gen 1 commands
             //ARR_GET_HEATZY=( "1;u505cu6b62" "2;u8212u9002" "3;u7ecfu6d4e" "4;u89e3u51bb" )
             //ARR_SET_HEATZY=( "1;[1,1,3]" "2;[1,1,0]" "3;[1,1,1]" "4;[1,1,2]" )
@@ -444,6 +445,16 @@ class heatzy extends eqLogic {
         $aKeyVal = array_keys(self::$_HeatzyMode, $KeyMode);
         $this->checkAndUpdateCmd('EtatConsigne', $aKeyVal[0]);
         $this->checkAndUpdateCmd('mode', $KeyMode);
+
+        // Mode courant (peut être différent du mode consigne (pour gérer la t° par exemple)
+        if( isset ($aDevice['attr']['cur_mode']) )
+            if( is_numeric( $aDevice['attr']['cur_mode'] ) )
+                $this->checkAndUpdateCmd('CurMode', $aDevice['attr']['cur_mode']);
+            else
+                if( in_array( $aDevice['attr']['cur_mode'] , self::$_HeatzyMode2 ) )
+                    $this->checkAndUpdateCmd('CurMode', array_keys(self::$_HeatzyMode2, $aDevice['attr']['cur_mode'] )[0] );
+                else
+                    log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Mode non trouvé dans $_HeatzyMode2 ('.$aDevice['attr']['cur_mode'].')' );
       
         // Consigne de température du mode éco (eco_temp ou eco_tempH+eco_tempL selon type de module)
         // L : La température est exprimée en dixièmes de degrés
@@ -527,8 +538,12 @@ class heatzy extends eqLogic {
         }
         
         // Puissance consommée (en W) 
+        // L : La puissance est exprimée en dixièmes
+        // H : La puissance est exprimée en dizaines
         if( isset ($aDevice['attr']['cur_power']) )
             $this->checkAndUpdateCmd('cur_power', $aDevice['attr']['cur_power'] );
+        if( isset ($aDevice['attr']['cur_powerH']) && isset ($aDevice['attr']['cur_powerL']) )
+            $this->checkAndUpdateCmd('cur_power', floatval( bindec(str_pad(decbin($aDevice['attr']['cur_powerH']),  8, "0", STR_PAD_LEFT).str_pad(decbin($aDevice['attr']['cur_powerL']),  8, "0", STR_PAD_LEFT))) / 10 );
         
         // Intensité consommée (en A)  
         if( isset ($aDevice['attr']['cur_current']) )
@@ -752,7 +767,7 @@ class heatzy extends eqLogic {
     * */
 //class heatzy extends eqLogic
     public static function VerifProg( $Dids = null ) {
-        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.'). : VerifProg '.var_export( $Dids , true) );
+        //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.'). : VerifProg '.var_export( $Dids , true) );
         
         if( is_string($Dids) ){
             $Dids = array( $Dids ) ;
@@ -1100,6 +1115,20 @@ class heatzy extends eqLogic {
             foreach ( eqLogic::byType('heatzy') as $eqLogic) {
                 if( $eqLogic->getConfiguration('product_name', '') == "Flam_Week2" ){
                     message::add("Heatzy", 'Vous possédez un module Heatzy Flam_Week2 dont la compatibilité avec le plugin peut ne pas être totale. Je vous invite à créer un sujet sur le forum ou à envoyer un message direct à bodbod sur le forum (https://community.jeedom.com/). Ainsi, je pourrais vérifier et ajuster le plugin pour le rendre complétement opérationnel pour le module de type -Flam_Week2-.' );
+                    break;
+                }
+                    
+            } //foreach
+            foreach ( eqLogic::byType('heatzy') as $eqLogic) {
+                if( $eqLogic->getConfiguration('product_name', '') == "INEA" ){
+                    message::add("Heatzy", 'Vous possédez un module Heatzy INEA dont la compatibilité avec le plugin peut ne pas être totale. Je vous invite à créer un sujet sur le forum ou à envoyer un message direct à bodbod sur le forum (https://community.jeedom.com/). Ainsi, je pourrais vérifier et ajuster le plugin pour le rendre complétement opérationnel pour le module de type -INEA-.' );
+                    break;
+                }
+                    
+            } //foreach
+            foreach ( eqLogic::byType('heatzy') as $eqLogic) {
+                if( $eqLogic->getConfiguration('product_name', '') == "onyx" ){
+                    message::add("Heatzy", 'Vous possédez un module Heatzy onyx dont la compatibilité avec le plugin peut ne pas être totale. Je vous invite à créer un sujet sur le forum ou à envoyer un message direct à bodbod sur le forum (https://community.jeedom.com/). Ainsi, je pourrais vérifier et ajuster le plugin pour le rendre complétement opérationnel pour le module de type -onyx-.' );
                     break;
                 }
                     
