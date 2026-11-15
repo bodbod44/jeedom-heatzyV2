@@ -312,9 +312,9 @@ class heatzy extends eqLogic {
         $uid = $aResult['uid'];
         
         if( config::byKey('UserToken', 'heatzy', '') != $UserToken || config::byKey('ExpireToken', 'heatzy', '') != $TokenExpire || config::byKey('uid', 'heatzy', '') != $uid){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Génération du token heatzy : '.config::byKey('ExpireToken', 'heatzy', '').'/'.config::byKey('UserToken', 'heatzy', '').' -> '.$TokenExpire.'/'.$UserToken );
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Génération du token heatzy : '.config::byKey('ExpireToken', 'heatzy', '').' -> '.$TokenExpire );
             
-            message::add("Heatzy", 'Génération du token heatzy : '.config::byKey('ExpireToken', 'heatzy', '').'/'.config::byKey('UserToken', 'heatzy', '').' -> '.$TokenExpire.'/'.$UserToken);
+            message::add("Heatzy", 'Génération du token heatzy : '.config::byKey('ExpireToken', 'heatzy', '').' -> '.$TokenExpire);
             
             // Sauvagrde les nouvelles valeurs
             config::save('UserToken'  , $UserToken  , 'heatzy'); /// => Sauvegarde du token utilisateur
@@ -1181,10 +1181,8 @@ class heatzy extends eqLogic {
     public function preUpdate() {
         
         if ( $this->getConfiguration('dev_alias', '') != $this->getName() ) {
-            
-            $UserToken = config::byKey('UserToken','heatzy','');
-        
-            $aRes = HttpGizwits::SetBindingInformation($UserToken, $this->getLogicalId(), $this->getName());
+                    
+            $aRes = HttpGizwits::SetBindingInformation($this->getLogicalId(), $this->getName());
             if($aRes === false)
                 log::add('heatzy', 'error',  'Impossible de se connecter à:'.HttpGizwits::$UrlGizwits);
             else                

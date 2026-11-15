@@ -15,6 +15,7 @@ class HttpGizwits {
     
     public static $_MaxError = 200 ;
     
+    public static $DebugParams = false ;
     public static $DebugExport = false ;
 
     /*     * ***********************Methode static*************************** */
@@ -84,8 +85,8 @@ class HttpGizwits {
             throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -144,8 +145,8 @@ class HttpGizwits {
             throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -206,8 +207,8 @@ class HttpGizwits {
             throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -296,8 +297,8 @@ class HttpGizwits {
             throw new Exception(__('DID : ', __FILE__) . $Did.' '.__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -429,8 +430,8 @@ class HttpGizwits {
         //    throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         //}
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -529,8 +530,8 @@ class HttpGizwits {
             throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -623,8 +624,8 @@ class HttpGizwits {
             throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return true ;
     }
@@ -639,7 +640,9 @@ class HttpGizwits {
      * @return ou false en cas d'erreur
      */
 //class HttpGizwits
-    public static function SetBindingInformation($UserToken, $Did, $DevAlias) {
+    public static function SetBindingInformation($Did, $DevAlias) {
+        
+        $UserToken = config::byKey('UserToken','heatzy','');
     
         if(empty($UserToken) || empty($Did) || empty($DevAlias)){
             log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': argument invalide');
@@ -695,8 +698,8 @@ class HttpGizwits {
             throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
         }
         
-        if( self::$DebugExport )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -814,9 +817,8 @@ class HttpGizwits {
         
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.':'.$Did.'- http OK (Recurrence '.$Recurrence.')');
         
-        //   if(isset($aRep['error_message'])) {
-        //       throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
-        //   }
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -920,17 +922,9 @@ class HttpGizwits {
         }
       
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.':'.$Did.'- http OK (Recurrence '.$Recurrence.')');
-      
-        ///Décodage de la réponse
-        //$aRep = json_decode($result, true);
-        //if(isset($aRep['error_message'])) {
-        //    throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
-        // }
         
-        if( self::$DebugExport ){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($params, true));
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
-        }
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -980,10 +974,8 @@ class HttpGizwits {
         
         $aRep = json_decode($result, true);
         
-        if( self::$DebugExport ){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($params, true));
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
-        }
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -1039,10 +1031,8 @@ class HttpGizwits {
         
         $aRep = json_decode($result, true);
         
-        if( self::$DebugExport ){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($params, true));
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
-        }
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
     }
@@ -1099,10 +1089,10 @@ class HttpGizwits {
         
         /// Décodage de la réponse
         $aRep = json_decode($result, true);
-        if(isset($aRep['error_message'])) {
-            throw new Exception(__('Gizwits erreur : ', __FILE__) . $aRep['error_code'].' '.$aRep['error_message'] . __(', detail :  ', __FILE__) .$aRep['detail_message']);
-        }
-        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.':'.var_export($aRep, true));
+        
+        if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
+        if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
+        
         return $aRep;
     }
   

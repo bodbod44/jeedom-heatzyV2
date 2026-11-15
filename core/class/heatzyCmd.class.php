@@ -200,7 +200,6 @@ class heatzyCmd extends cmd {
                 // or $this->getEqLogic()->getConfiguration('product_name', '') == 'Heatzy'
                 if( config::byKey('API_Type','heatzy','REST') == 'REST' ){
                     log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' :$Consigne != null : ');
-                    //$Result = HttpGizwits::SetConsigne($UserToken, $eqLogic->getLogicalId(), $Consigne);
                     $Result = HttpGizwits::SetConsigne( $eqLogic->getLogicalId(), $Consigne);
 
                     if($Result === false) {
