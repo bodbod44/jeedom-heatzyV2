@@ -446,6 +446,7 @@ class heatzy extends eqLogic {
         $this->checkAndUpdateCmd('EtatConsigne', $aKeyVal[0]);
         $this->checkAndUpdateCmd('mode', $KeyMode);
 
+        /*
         // Mode courant (peut être différent du mode consigne (pour gérer la t° par exemple)
         if( isset ($aDevice['attr']['cur_mode']) )
             if( is_numeric( $aDevice['attr']['cur_mode'] ) )
@@ -455,6 +456,7 @@ class heatzy extends eqLogic {
                     $this->checkAndUpdateCmd('CurMode', array_keys(self::$_HeatzyMode2, $aDevice['attr']['cur_mode'] )[0] );
                 else
                     log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Mode non trouvé dans $_HeatzyMode2 ('.$aDevice['attr']['cur_mode'].')' );
+                */
       
         // Consigne de température du mode éco (eco_temp ou eco_tempH+eco_tempL selon type de module)
         // L : La température est exprimée en dixièmes de degrés
