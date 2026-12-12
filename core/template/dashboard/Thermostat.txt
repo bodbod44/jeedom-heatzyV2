@@ -15,8 +15,8 @@ Un bandeau devra être présent en haut du template avec le nom de l'équipement
   
 
 Le thermostat doit etre de forme circulaire ou en arc de cercle allant avec un dégradé de couleur allant de bleu (froid) vers le rouge (chaud)
-Le froid à gauche démarrera 3° avant la plus petite valeur entre la temperature courante et la temperature éco (par palier de 2°)
-Le chaud à droite finira 3° après la plus grande valeur entre la temperature courante et la temperature confort (par palier de 2°)
+Le froid à gauche démarrera 2° avant la plus petite valeur entre la temperature courante et la temperature éco
+Le chaud à droite finira 2° après la plus grande valeur entre la temperature courante et la temperature confort
 Les 2 bouts de l'arc de cercle seront arrondis
 La graduation de l'arc de cercle devra être présente en petit
 
@@ -25,18 +25,41 @@ La température courante, la temperture éco et la temperature confort doivent e
 On doit pouvoir déplacer les temperatures éco et confort pour changer la consigne dans jeedom.
 Il n'y aura pas de légende pour les curseurs eco et confort
 
-La temperature courante est affichée au milieu (font-size="38")
-En dessous, le taux d'humidité est affiché (font-size="15")
+La temperature courante est affichée au milieu (font-size="38")) avec un title "Température de la pièce<br>Date de valeur: #cur_temp_ValueDate#<br>Date de collecte: #cur_temp_CollectDate#"
+En dessous, le taux d'humidité est affiché (font-size="15") avec un title "Humidité de la pièce<br>Date de valeur: #cur_humi_ValueDate#<br>Date de collecte: #cur_humi_CollectDate#"
 
-En dessous, prévoir des boutons permettant de changer de mode (Off, Confort, Confort-2, Confort-1, Eco, Hors Gel)
+En dessous, prévoir des boutons permettant de changer de mode (Off, Confort, Confort-2, Confort-1, Eco, HorsGel)
 L'affichage des boutons est conditionné à leur visibilité
 Le bouton qui aura son mode actif devra être dans un autre couleur
-Lors d'un changement de mode, issu du template ou issu de jeedom, le bouton en coukleur devra être modifié
+Lors d'un changement de mode, issu du template ou issu de jeedom, le bouton en couleur devra être modifié
+Le style de ces boutons peut etre comme ceic :
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-modes { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 6px 0 6px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode { --c:#6c757d; display:inline-block; padding:3px 8px; font-size:12px; line-height:1.3; border:1px solid var(--c); border-radius:12px; color:var(--c); background:transparent; cursor:pointer; transition:background .2s,color .2s; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode.active { background:var(--c); color:#fff; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Off"] { --c:#6c757d; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort"] { --c:#e8590c; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort-2"] { --c:#f08c00; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort-1"] { --c:#d9a400; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Eco"] { --c:#2f9e44; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Hors Gel"] { --c:#1c7ed6; }
 
 En dessous, 3 sliders ON/OFF pour :
  - Activer ou non la programmation
  - Activer ou non le verouilllage
  - Activer ou non la detection de fenetre ouverte
+ 
+En dessous, afficher le mode de dérogation précédé de l'intitulé "Dérogation en cours : " :
+ - Icone OFF pour le mode "Off" (derog_mode = 0)
+ - Icone Valise pour le mode "Vacances" (derog_mode = 1)
+   - Afficher le nombre de jours
+ - Icone Boost pour le mode "Boost" (derog_mode = 2)
+   - Afficher le nombre de minutes
+ - Icone bonhomme pour le mode "détéction de présence" (derog_mode = 3)
+Puis les 4 actions agissant sur la dérogation :
+ - Un bouton Off permettant d'arrêter la dérogation
+ - Un bouton avec un bonhomme permettant d'activer le mode de derogation par detection de présence
+ - Un slider permettant de choisir un nombre de jours (entier) entre 0 et 30 par pas de 1 
+ - Un slider permettant de choisir un nombre de minutes (entier) entre 0 et 180 par pas de 30 
 
 Informations jeedom :
 ---------------------
@@ -68,7 +91,7 @@ Id de l'action permettant de basculer en mode Eco       : #Eco_id#
 Id de l'action permettant de basculer en mode Hors Gel  : #HorsGel_id#
 
 Id de la valeur de mode courant : #mode_id#
-Valeur de mode courant ('Confort','Eco','Hors Gel','Off','Confort-1','Confort-2') : #mode_cmd#
+Valeur de mode courant ('Confort','Eco','HorsGel','Off','Confort-1','Confort-2') : #mode_cmd#
 
 Id de l'état de la programmation                              : #etatprog_id#
 Valeur de l'état de la programmation                          : #etatprog_cmd# (valeur 0 ou 1)
@@ -85,14 +108,34 @@ Valeur de l'état du vérouillage                                               
 Id de l'action permettant de basculer la detection de fenetre ouverte sur ON  : #WindowSwitchOn_id#
 Id de l'action permettant de basculer la detection de fenetre ouverte sur OFF : #WindowSwitchOff_id#
 
-Visibiité du bouton Off                    : #Off_display#       (valeur si visible '#Off_display#'       et valeur si invisible 'none;')
-Visibiité du bouton Confort                : #Confort_display#   (valeur si visible '#Confort_display#'   et valeur si invisible 'none;')
-Visibiité du bouton Confort-2              : #Confort-2_display# (valeur si visible '#Confort-2_display#' et valeur si invisible 'none;')
-Visibiité du bouton Confort-1              : #Confort-1_display# (valeur si visible '#Confort-1_display#' et valeur si invisible 'none;')
-Visibiité du bouton Eco                    : #Eco_display#       (valeur si visible '#Eco_display#'       et valeur si invisible 'none;')
-Visibiité du bouton Hors Gel               : #HorsGel_display#   (valeur si visible '#HorsGel_display#'   et valeur si invisible 'none;')
-Visibilité du taux d'humidité              : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
-Visibilité de la programmation             : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
-Visibilité du verrouillage                 : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
-Visibilité de la detection fenetre ovuerte : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
+Id de l'état du mode dérogation  : #derog_mode_id#
+Valeur du mode dérogation        : #derog_mode_cmd# (valeur entre 0 et 3)
 
+Id de la commande pour récupérer le mode de dérogation en cours                            : #derog-mode_id#
+Id de l'action permettant de mettre le mode dérogation Off                                 : #derog_off_id#
+Id de l'action permettant de mettre le mode dérogation avec le nombre de jours de vacances : #derog_vacances_id#
+Valeur du mode de derogation vacances                                                      : #derog_time_vacances_cmd#
+Id de l'action permettant de mettre le mode dérogation avec le nombre de minutes de boost  : #derog_boost_id#
+Valeur du mode de derogation boost                                                         : #derog_time_boost_cmd#
+Id de l'action permettant de mettre le mode dérogation detection de présence               : #derog_presence_id#
+
+Visibiité du bouton Off                            : Appliquer le style "display:none;#Off_display#"
+Visibiité du bouton Confort                        : Appliquer le style "display:none;#Confort_display#"
+Visibiité du bouton Confort-2                      : Appliquer le style "display:none;#Confort-2_display#"  
+Visibiité du bouton Confort-1                      : Appliquer le style "display:none;#Confort-1_display#"  
+Visibiité du bouton Eco                            : Appliquer le style "display:none;#Eco_display#"        
+Visibiité du bouton Hors Gel                       : Appliquer le style "display:none;#HorsGel_display#"    
+Visibilité du taux d'humidité                      : Appliquer le style "display:none;#cur_humi_display#"   
+Visibilité de la programmation                     : Appliquer le style "display:none;#etatprog_display#"   
+Visibilité du verrouillage                         : Appliquer le style "display:none;#etatlock_display#"   
+Visibilité de la detection fenetre ouverte         : Appliquer le style "display:none;#WindowSwitch_display#"
+Visibilité du mode de dérogation                   : Appliquer le style "display:none;#derog_mode_display#"
+Visibilité du bouton derofgation OPff              : Appliquer le style "display:none;#derog_mode_display#"
+Visibilité de slider derogation vacances           : Appliquer le style "display:none;#derog_vacances_display#"
+Visibilité de slider derogation boost              : Appliquer le style "display:none;#derog_boost_display#"
+Visibilité de bouton derogation detection présence : Appliquer le style "display:none;#derog_presence_display#"
+
+Date de collecte de l'humidité : #cur_humi_CollectDate#
+Date de valeur de l'humidité : #cur_humi_ValueDate#
+Date de collecte de la temperature courante : #cur_temp_CollectDate#
+Date de valeur de la temperature courante : #cur_temp_ValueDate#

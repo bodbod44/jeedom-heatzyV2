@@ -308,7 +308,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								Ce parametre permet de choisir le template pemettant d'affiche les modules dans jeedom (bouton, image ...)
 								<ul>
 									<li>bodbod : Template du plugin commun à tous les modules</li>
-									<li>Thermostat : Template experimental pour le pilote_pro uniquement</li>
+									<li>Thermostat : Template experimental pour le pilote_pro uniquement - <span style="color:red;">EXPERIMENTAL</span></li>
 									<li>Jeedom : Utilisation du template de base jeedom</li>
 								</ul>
 							</div>
@@ -512,7 +512,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 	});
 
 	function AffichageTemplateBodbod() {
-		if( $('[data-l1key="configuration"][data-l2key="TypeTemplate"] option:selected').val() == 0 ) // n° de template
+		if( $('[data-l1key="configuration"][data-l2key="TypeTemplate"] option:selected').val() != 2 ) // n° de template
 			$('.class_ExclureBodbod').attr('style', 'display:none;');
 		else
 			$('.class_ExclureBodbod').attr('style', 'display:xxx;');

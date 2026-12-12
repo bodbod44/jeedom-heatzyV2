@@ -71,12 +71,12 @@ class heatzy extends eqLogic {
         }
         $return['launchable'] = 'ok';
 
-        $email = config::byKey('email', __CLASS__ , '');
-        $password = config::byKey('password', __CLASS__ , '');
-        $UserToken = config::byKey('UserToken', __CLASS__ , '');
-        $ExpireToken = config::byKey('ExpireToken', __CLASS__ , '');
-        $socketport = config::byKey('socketport', __CLASS__ , '');
-        $uid = config::byKey('uid', __CLASS__ , '');
+        //$email = config::byKey('email', __CLASS__ , '');
+        //$password = config::byKey('password', __CLASS__ , '');
+        //$UserToken = config::byKey('UserToken', __CLASS__ , '');
+        //$ExpireToken = config::byKey('ExpireToken', __CLASS__ , '');
+        //$socketport = config::byKey('socketport', __CLASS__ , '');
+        //$uid = config::byKey('uid', __CLASS__ , '');
 
         // Force le type de connexion (API/WS) si non valorisé
         if( config::byKey('API_Type',__CLASS__,'') == '' ){

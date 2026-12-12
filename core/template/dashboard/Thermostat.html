@@ -11,9 +11,11 @@
   </div>
 
   <style>
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-svg { width:100%; max-width:280px; height:auto; display:block; margin:4px auto 0 auto; user-select:none; -webkit-user-select:none; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-dial { position:relative; margin:4px auto 0 auto; max-width:300px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-h { cursor:grab; touch-action:none; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-h:active { cursor:grabbing; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-humi-tip { position:absolute; left:35%; width:30%; top:71%; height:12%; }
+
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-modes { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 6px 0 6px; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode { --c:#6c757d; display:inline-block; padding:3px 8px; font-size:12px; line-height:1.3; border:1px solid var(--c); border-radius:12px; color:var(--c); background:transparent; cursor:pointer; transition:background .2s,color .2s; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode.active { background:var(--c); color:#fff; }
@@ -23,251 +25,280 @@
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort-1"] { --c:#d9a400; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Eco"] { --c:#2f9e44; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Hors Gel"] { --c:#1c7ed6; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-toggles { display:flex; justify-content:space-around; align-items:flex-start; margin:8px 4px 6px 4px; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-tg { display:flex; flex-direction:column; align-items:center; font-size:11px; gap:3px; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw { position:relative; display:inline-block; width:38px; height:20px; margin:0; cursor:pointer; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input { opacity:0; width:0; height:0; position:absolute; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw .hz2-knob { position:absolute; inset:0; background:#adb5bd; border-radius:20px; transition:background .2s; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw .hz2-knob:before { content:""; position:absolute; width:16px; height:16px; left:2px; top:2px; background:#fff; border-radius:50%; transition:transform .2s; box-shadow:0 1px 2px rgba(0,0,0,.4); }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input:checked + .hz2-knob { background:#2f9e44; }
-    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input:checked + .hz2-knob:before { transform:translateX(18px); }
+
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-switches { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; margin:8px 6px 0 6px; font-size:12px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-swi { display:inline-flex; align-items:center; gap:6px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw { position:relative; display:inline-block; width:34px; height:18px; margin:0; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input { opacity:0; width:0; height:0; margin:0; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw span { position:absolute; top:0; left:0; right:0; bottom:0; background:#adb5bd; border-radius:18px; cursor:pointer; transition:background .2s; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw span:before { content:""; position:absolute; width:14px; height:14px; left:2px; top:2px; background:#fff; border-radius:50%; transition:transform .2s; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input:checked + span { background:#2f9e44; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input:checked + span:before { transform:translateX(16px); }
+
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-derog-state { margin:8px 6px 0 6px; font-size:13px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-derog-actions { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 12px; margin:6px 6px 6px 6px; font-size:12px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-btn { display:inline-block; padding:3px 10px; border:1px solid #6c757d; border-radius:12px; color:#6c757d; cursor:pointer; background:transparent; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-btn:hover { background:#6c757d; color:#fff; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-rng { display:inline-flex; align-items:center; gap:4px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-rng input[type=range] { width:90px; margin:0; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-rng-val { min-width:44px; text-align:left; }
   </style>
 
-  <svg class="hz2-svg" viewBox="0 0 240 190" xmlns="http://www.w3.org/2000/svg">
-    <g class="hz2-arc"></g>
-    <g class="hz2-ticks"></g>
-    <g class="hz2-cur" style="display:none">
-      <circle r="5" fill="#ffffff" stroke="#343a40" stroke-width="2"></circle>
-    </g>
-
-    <text x="120" y="128" text-anchor="middle" font-size="38" fill="currentColor"><tspan class="hz2-temp-v">--</tspan><tspan font-size="16" dx="2">#cur_temp_unite#</tspan></text>
-    <text class="hz2-humi" x="120" y="152" text-anchor="middle" font-size="15" fill="currentColor" style="display:#cur_humi_display#"><tspan class="hz2-humi-v">--</tspan> <tspan>#cur_humi_unite#</tspan></text>
-
-    <g class="hz2-h hz2-h-eco" data-k="eco" style="display:none">
-      <circle r="12" fill="#2f9e44" stroke="#ffffff" stroke-width="2"></circle>
-      <text text-anchor="middle" dy="3.2" font-size="9" font-weight="bold" fill="#ffffff" style="pointer-events:none">--</text>
-    </g>
-    <g class="hz2-h hz2-h-cft" data-k="cft" style="display:none">
-      <circle r="12" fill="#f76707" stroke="#ffffff" stroke-width="2"></circle>
-      <text text-anchor="middle" dy="3.2" font-size="9" font-weight="bold" fill="#ffffff" style="pointer-events:none">--</text>
-    </g>
-  </svg>
-
-  <div class="hz2-modes">
-    <span class="hz2-mode" data-mode="Off" data-cmd="#Off_id#" style="display:#Off_display#">Off</span>
-    <span class="hz2-mode" data-mode="Confort" data-cmd="#Confort_id#" style="display:#Confort_display#">Confort</span>
-    <span class="hz2-mode" data-mode="Confort-2" data-cmd="#Confort-2_id#" style="display:#Confort-2_display#">Confort-2</span>
-    <span class="hz2-mode" data-mode="Confort-1" data-cmd="#Confort-1_id#" style="display:#Confort-1_display#">Confort-1</span>
-    <span class="hz2-mode" data-mode="Eco" data-cmd="#Eco_id#" style="display:#Eco_display#">Eco</span>
-    <span class="hz2-mode" data-mode="Hors Gel" data-cmd="#HorsGel_id#" style="display:#HorsGel_display#">Hors Gel</span>
+  <!-- Cadran -->
+  <div class="hz2-dial">
+    <svg class="hz2-svg" viewBox="0 0 200 175" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="hz2g-#uid#" gradientUnits="userSpaceOnUse" x1="22" y1="0" x2="178" y2="0">
+          <stop offset="0" stop-color="#1c7ed6"/>
+          <stop offset="0.25" stop-color="#22b8cf"/>
+          <stop offset="0.5" stop-color="#51cf66"/>
+          <stop offset="0.75" stop-color="#fcc419"/>
+          <stop offset="1" stop-color="#e03131"/>
+        </linearGradient>
+      </defs>
+      <path d="M44.85 155.15 A78 78 0 1 1 155.15 155.15" fill="none" stroke="url(#hz2g-#uid#)" stroke-width="10" stroke-linecap="round"/>
+      <g class="hz2-ticks" fill="none" stroke="currentColor" stroke-width="0.8" opacity="0.6"></g>
+      <circle class="hz2-cur" r="5" fill="#fff" stroke="#343a40" stroke-width="2"/>
+      <g class="hz2-h hz2-h-eco">
+        <circle r="11" fill="#fff" stroke="#2f9e44" stroke-width="2.5"/>
+        <path d="M-5 4 C-6 -3 0 -7 6 -6 C6 0 2 6 -5 4 Z" fill="#2f9e44"/>
+        <path d="M-5 4 L2 -2" stroke="#fff" stroke-width="1" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="hz2-h hz2-h-cft">
+        <circle r="11" fill="#fff" stroke="#e8590c" stroke-width="2.5"/>
+        <circle r="3.5" fill="#e8590c"/>
+        <path d="M0 -5.5V-8M0 5.5V8M-5.5 0H-8M5.5 0H8M3.9 3.9L5.7 5.7M-3.9 -3.9L-5.7 -5.7M3.9 -3.9L5.7 -5.7M-3.9 3.9L-5.7 5.7" stroke="#e8590c" stroke-width="1.3" stroke-linecap="round"/>
+      </g>
+      <text class="hz2-temp" x="100" y="112" text-anchor="middle" font-size="38" fill="currentColor">--</text>
+      <text class="hz2-humi" x="100" y="135" text-anchor="middle" font-size="15" fill="currentColor" opacity="0.8"></text>
+    </svg>
+    <div class="hz2-humi-tip cmd tooltips" data-type="info" data-subtype="numeric" data-cmd_id="#cur_humi_id#" data-cmd_uid="#uid#" style="#cur_humi_display#" title="Humidité de la pièce<br>Date de valeur: #cur_humi_ValueDate#<br>Date de collecte: #cur_humi_CollectDate#"></div>
   </div>
 
-  <div class="hz2-toggles">
-    <div class="hz2-tg hz2-prog" style="display:#etatprog_display#">
-      <label class="hz2-sw"><input type="checkbox"><span class="hz2-knob"></span></label>
-      <span>Programmation</span>
-    </div>
-    <div class="hz2-tg hz2-lock" style="display:#etatlock_display#">
-      <label class="hz2-sw"><input type="checkbox"><span class="hz2-knob"></span></label>
-      <span>Verrouillage</span>
-    </div>
-    <div class="hz2-tg hz2-window" style="display:#WindowSwitch_display#">
-      <label class="hz2-sw"><input type="checkbox"><span class="hz2-knob"></span></label>
-      <span>Fenêtre ouverte</span>
-    </div>
+  <!-- Modes -->
+  <div class="hz2-modes">
+    <span class="hz2-mode" data-mode="Off" data-id="#Off_id#" style="#Off_display#">Off</span>
+    <span class="hz2-mode" data-mode="Confort" data-id="#Confort_id#" style="#Confort_display#">Confort</span>
+    <span class="hz2-mode" data-mode="Confort-2" data-id="#Confort-2_id#" style="#Confort-2_display#">Confort-2</span>
+    <span class="hz2-mode" data-mode="Confort-1" data-id="#Confort-1_id#" style="#Confort-1_display#">Confort-1</span>
+    <span class="hz2-mode" data-mode="Eco" data-id="#Eco_id#" style="#Eco_display#">Eco</span>
+    <span class="hz2-mode" data-mode="Hors Gel" data-id="#HorsGel_id#" style="#HorsGel_display#">Hors Gel</span>
+  </div>
+
+  <!-- Interrupteurs -->
+  <div class="hz2-switches">
+    <span class="hz2-swi" style="#etatprog_display#">
+      <label class="hz2-sw"><input type="checkbox" class="hz2-chk-prog"><span></span></label>Programmation
+    </span>
+    <span class="hz2-swi" style="#etatlock_display#">
+      <label class="hz2-sw"><input type="checkbox" class="hz2-chk-lock"><span></span></label>Verrouillage
+    </span>
+    <span class="hz2-swi" style="#WindowSwitch_display#">
+      <label class="hz2-sw"><input type="checkbox" class="hz2-chk-win"><span></span></label>Fenêtre ouverte
+    </span>
+  </div>
+
+  <!-- Dérogation -->
+  <div class="hz2-derog-state" style="#derog_mode_display#">
+    Mode en cours : <i class="hz2-derog-icon fas fa-power-off"></i> <span class="hz2-derog-txt"></span>
+  </div>
+  <div class="hz2-derog-actions">
+    <span class="hz2-btn hz2-d-off" style="#derog_mode_display#" title="Arrêter la dérogation"><i class="fas fa-power-off"></i> Off</span>
+    <span class="hz2-btn hz2-d-pres" style="#derog_presence_display#" title="Détection de présence"><i class="fas fa-user"></i></span>
+    <span class="hz2-rng" style="#derog_vacances_display#" title="Vacances (jours)">
+      <i class="fas fa-suitcase"></i>
+      <input type="range" class="hz2-r-vac" min="1" max="30" step="1" value="1">
+      <span class="hz2-rng-val hz2-v-vac">1 j</span>
+    </span>
+    <span class="hz2-rng" style="#derog_boost_display#" title="Boost (minutes)">
+      <i class="fas fa-rocket"></i>
+      <input type="range" class="hz2-r-boost" min="30" max="180" step="30" value="30">
+      <span class="hz2-rng-val hz2-v-boost">30 min</span>
+    </span>
   </div>
 
   <script>
-    (function () {
-      var $w = $('.eqLogic[data-eqLogic_uid="#uid#"]');
-      var svg = $w.find('.hz2-svg')[0];
-      if (!svg) return;
+  (function () {
+    var $root = $('.eqLogic[data-eqLogic_uid="#uid#"]');
+    var svg = $root.find('.hz2-svg')[0];
+    var CX = 100, CY = 100, R = 78;
+    var S = {
+      cur: parseFloat('#cur_temp_cmd#'),
+      eco: parseFloat('#eco_temp_cmd#'),
+      cft: parseFloat('#cft_temp_cmd#')
+    };
+    var tempUnit = '#cur_temp_unite#';
+    var drag = null;
 
-      var NS = 'http://www.w3.org/2000/svg';
-      var CX = 120, CY = 120, R = 92, A0 = -120, A1 = 120;   // arc de 240°, 0° = midi, sens horaire
-      var STEP = 0.5;                                          // pas de la consigne
-      var SET = { eco: '#eco_temp_consigne_id#', cft: '#cft_temp_consigne_id#' };
-      var st = { cur: NaN, eco: NaN, cft: NaN, min: 10, max: 30, drag: null, start: NaN };
+    function ok(v) { return typeof v === 'number' && !isNaN(v); }
+    function on(v) { return v === 1 || v === '1' || v === true || v === 'true'; }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-      /* ---------- utilitaires ---------- */
-      function num(v) { v = parseFloat(String(v).replace(',', '.')); return isNaN(v) ? NaN : v; }
-      function fin(x) { return typeof x === 'number' && isFinite(x); }
-      function fmt(v) { return fin(v) ? String(Math.round(v * 10) / 10) : '--'; }
-      function el(n, a, p) {
-        var e = document.createElementNS(NS, n);
-        for (var k in a) e.setAttribute(k, a[k]);
-        if (p) p.appendChild(e);
-        return e;
-      }
-      function pt(a, r) { var t = a * Math.PI / 180; return [CX + r * Math.sin(t), CY - r * Math.cos(t)]; }
-      function v2a(v) {
-        v = Math.max(st.min, Math.min(st.max, v));
-        return A0 + (v - st.min) / (st.max - st.min) * (A1 - A0);
-      }
-
-      /* ---------- dégradé bleu -> rouge ---------- */
-      var STOPS = ['#3b82f6', '#22d3ee', '#facc15', '#fb923c', '#ef4444'];
-      function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
-      function colorAt(t) {
-        t = Math.max(0, Math.min(1, t));
-        var x = t * (STOPS.length - 1), i = Math.min(Math.floor(x), STOPS.length - 2), f = x - i;
-        var a = rgb(STOPS[i]), b = rgb(STOPS[i + 1]);
-        return 'rgb(' + [0, 1, 2].map(function (j) { return Math.round(a[j] + (b[j] - a[j]) * f); }).join(',') + ')';
-      }
-
-      /* ---------- arc (construit une fois, bouts arrondis) ---------- */
-      (function buildArc() {
-        var g = $w.find('.hz2-arc')[0], N = 72, span = A1 - A0;
-        for (var i = 0; i < N; i++) {
-          var a0 = A0 + i * span / N - (i > 0 ? 0.4 : 0), a1 = A0 + (i + 1) * span / N;
-          var p0 = pt(a0, R), p1 = pt(a1, R);
-          el('path', {
-            d: 'M' + p0[0] + ' ' + p0[1] + ' A' + R + ' ' + R + ' 0 0 1 ' + p1[0] + ' ' + p1[1],
-            fill: 'none', 'stroke-width': 12, stroke: colorAt((i + 0.5) / N)
-          }, g);
-        }
-        var s = pt(A0, R), e = pt(A1, R);
-        el('circle', { cx: s[0], cy: s[1], r: 6, fill: colorAt(0) }, g);
-        el('circle', { cx: e[0], cy: e[1], r: 6, fill: colorAt(1) }, g);
-      })();
-
-      /* ---------- échelle et graduation ---------- */
-      function calcScale() {
-        var lo = [st.cur, st.eco].filter(fin), hi = [st.cur, st.cft].filter(fin);
-        var lowRef = lo.length ? Math.min.apply(null, lo) : 15;
-        var highRef = hi.length ? Math.max.apply(null, hi) : 25;
-        st.min = Math.floor((lowRef - 5) / 2) * 2;
-        st.max = Math.ceil((highRef + 5) / 2) * 2;
-      }
-      function buildTicks() {
-        var g = $w.find('.hz2-ticks')[0];
-        while (g.firstChild) g.removeChild(g.firstChild);
-        for (var t = st.min; t <= st.max; t += 1) {
-          var a = v2a(t), big = (t % 5 === 0);
-          var p0 = pt(a, 79), p1 = pt(a, big ? 71 : 75);
-          el('line', { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], stroke: 'currentColor', 'stroke-width': big ? 1.2 : 0.8, opacity: big ? 0.7 : 0.45 }, g);
-          if (big) {
-            var pl = pt(a, 62);
-            var tx = el('text', { x: pl[0], y: pl[1], 'text-anchor': 'middle', dy: '2.5', 'font-size': 7, fill: 'currentColor', opacity: 0.6 }, g);
-            tx.textContent = t;
-          }
+    /* ---------- Cadran ---------- */
+    function range() {
+      if (drag) return { min: drag.min, max: drag.max };
+      var cur = ok(S.cur) ? S.cur : (ok(S.eco) && ok(S.cft) ? (S.eco + S.cft) / 2 : 20);
+      var eco = ok(S.eco) ? S.eco : cur - 3;
+      var cft = ok(S.cft) ? S.cft : cur + 1;
+      return { min: Math.min(cur, eco) - 2, max: Math.max(cur, cft) + 2 };
+    }
+    var rng = range();
+    function pt(t, r) {
+      var a = (135 + 270 * (t - rng.min) / (rng.max - rng.min)) * Math.PI / 180;
+      return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+    }
+    function place(sel, t) {
+      var el = svg.querySelector(sel), p = pt(t, R);
+      el.setAttribute('transform', 'translate(' + p[0].toFixed(2) + ',' + p[1].toFixed(2) + ')');
+      el.setAttribute('cx', p[0].toFixed(2));
+      el.setAttribute('cy', p[1].toFixed(2));
+    }
+    function draw() {
+      rng = range();
+      // Graduation (grand trait + valeur tous les 2°, petit trait entre)
+      var h = '';
+      for (var t = Math.ceil(rng.min); t <= rng.max + 0.001; t++) {
+        var major = (t % 2 === 0), p1 = pt(t, 69), p2 = pt(t, major ? 63 : 66);
+        h += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '"/>';
+        if (major) {
+          var pl = pt(t, 55);
+          h += '<text x="' + pl[0].toFixed(1) + '" y="' + (pl[1] + 2.5).toFixed(1) + '" font-size="7" text-anchor="middle" fill="currentColor" stroke="none">' + t + '</text>';
         }
       }
+      svg.querySelector('.hz2-ticks').innerHTML = h;
+      if (ok(S.cur)) {
+        var c = svg.querySelector('.hz2-cur'), pc = pt(clamp(S.cur, rng.min, rng.max), R);
+        c.setAttribute('cx', pc[0].toFixed(2)); c.setAttribute('cy', pc[1].toFixed(2));
+        c.style.display = '';
+      } else svg.querySelector('.hz2-cur').style.display = 'none';
+      if (ok(S.eco)) place('.hz2-h-eco', clamp(S.eco, rng.min, rng.max));
+      if (ok(S.cft)) place('.hz2-h-cft', clamp(S.cft, rng.min, rng.max));
+      var tx = svg.querySelector('.hz2-temp');
+      tx.textContent = ok(S.cur) ? S.cur.toFixed(1) : '--';
+      if (ok(S.cur) && tempUnit) {
+        var u = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+        u.setAttribute('font-size', '16'); u.textContent = ' ' + tempUnit;
+        tx.appendChild(u);
+      }
+    }
 
-      /* ---------- placement des curseurs ---------- */
-      function place() {
-        ['eco', 'cft'].forEach(function (k) {
-          var h = $w.find('.hz2-h-' + k)[0], v = st[k];
-          if (!fin(v)) { h.style.display = 'none'; return; }
-          h.style.display = '';
-          var p = pt(v2a(v), R);
-          h.setAttribute('transform', 'translate(' + p[0] + ',' + p[1] + ')');
-          h.querySelector('text').textContent = fmt(v);
-        });
-        var c = $w.find('.hz2-cur')[0];
-        if (fin(st.cur)) {
-          var pc = pt(v2a(st.cur), R);
-          c.style.display = '';
-          c.setAttribute('transform', 'translate(' + pc[0] + ',' + pc[1] + ')');
-        } else {
-          c.style.display = 'none';
-        }
-        $w.find('.hz2-temp-v').text(fmt(st.cur));
-      }
-      function render() {
-        if (!st.drag) { calcScale(); buildTicks(); }
-        place();
-      }
-
-      /* ---------- glisser les consignes eco / confort ---------- */
-      function toSvg(e) {
-        var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
-        return p.matrixTransform(svg.getScreenCTM().inverse());
-      }
-      $w.find('.hz2-h').each(function () {
-        var k = this.getAttribute('data-k');
-        this.addEventListener('pointerdown', function (e) {
-          if (!SET[k]) return;
-          st.drag = k; st.start = st[k];
-          try { svg.setPointerCapture(e.pointerId); } catch (x) {}
-          this.parentNode.appendChild(this);   // passe au premier plan
-          e.preventDefault(); e.stopPropagation();
-        });
+    function toSvg(e) {
+      var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+      return p.matrixTransform(svg.getScreenCTM().inverse());
+    }
+    function bindDrag(sel, key, cmdId) {
+      var g = svg.querySelector(sel);
+      g.addEventListener('pointerdown', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        drag = { k: key, min: rng.min, max: rng.max };
+        g.setPointerCapture(e.pointerId);
       });
-      svg.addEventListener('pointermove', function (e) {
-        if (!st.drag) return;
-        var k = st.drag, p = toSvg(e);
-        var a = Math.atan2(p.x - CX, -(p.y - CY)) * 180 / Math.PI;
-        if (a > A1) a = A1; else if (a < A0) a = A0;
-        var v = st.min + (a - A0) / (A1 - A0) * (st.max - st.min);
-        v = Math.round(v / STEP) * STEP;
-        if (k === 'eco') { var hiLim = fin(st.cft) ? st.cft - STEP : st.max; v = Math.max(st.min, Math.min(hiLim, v)); }
-        else { var loLim = fin(st.eco) ? st.eco + STEP : st.min; v = Math.min(st.max, Math.max(loLim, v)); }
-        st[k] = v;
-        place();
-        e.preventDefault();
+      g.addEventListener('pointermove', function (e) {
+        if (!drag || drag.k !== key) return;
+        var p = toSvg(e);
+        var a = Math.atan2(p.y - CY, p.x - CX) * 180 / Math.PI;
+        var rel = (((a - 135) % 360) + 360) % 360;
+        if (rel > 270) rel = rel > 315 ? 0 : 270;
+        var t = Math.round((drag.min + rel / 270 * (drag.max - drag.min)) * 2) / 2;
+        t = clamp(t, drag.min, drag.max);
+        if (key === 'eco' && ok(S.cft)) t = Math.min(t, S.cft - 0.5);
+        if (key === 'cft' && ok(S.eco)) t = Math.max(t, S.eco + 0.5);
+        S[key] = t;
+        draw();
       });
-      function endDrag(e) {
-        if (!st.drag) return;
-        var k = st.drag; st.drag = null;
-        try { svg.releasePointerCapture(e.pointerId); } catch (x) {}
-        if (st[k] !== st.start && SET[k]) {
-          jeedom.cmd.execute({ id: SET[k], value: { slider: st[k] } });
-        }
-        render();
+      function end() {
+        if (!drag || drag.k !== key) return;
+        drag = null;
+        draw();
+        jeedom.cmd.execute({ id: cmdId, value: { slider: S[key] } });
       }
-      svg.addEventListener('pointerup', endDrag);
-      svg.addEventListener('pointercancel', endDrag);
+      g.addEventListener('pointerup', end);
+      g.addEventListener('pointercancel', end);
+    }
+    bindDrag('.hz2-h-eco', 'eco', '#eco_temp_consigne_id#');
+    bindDrag('.hz2-h-cft', 'cft', '#cft_temp_consigne_id#');
 
-      /* ---------- boutons de mode ---------- */
-      function setMode(m) {
-        m = $.trim(String(m)).toLowerCase();
-        $w.find('.hz2-mode').each(function () {
-          $(this).toggleClass('active', String($(this).attr('data-mode')).toLowerCase() === m);
-        });
-      }
-      $w.find('.hz2-mode').on('click', function () {
-        var id = $(this).attr('data-cmd');
-        setMode($(this).attr('data-mode'));       // retour visuel immédiat
-        if (id) jeedom.cmd.execute({ id: id });
+    /* ---------- Modes ---------- */
+    function norm(s) { return String(s).replace(/\s/g, ''); }
+    function setMode(v) {
+      $root.find('.hz2-mode').each(function () {
+        $(this).toggleClass('active', norm($(this).data('mode')) === norm(v));
       });
+    }
+    $root.find('.hz2-mode').on('click', function () {
+      setMode($(this).data('mode'));
+      jeedom.cmd.execute({ id: $(this).data('id') });
+    });
 
-      /* ---------- interrupteurs ---------- */
-      function isOn(v) { v = String(v).toLowerCase(); return v === '1' || v === 'true'; }
-      function bindToggle(cls, onId, offId) {
-        $w.find('.' + cls + ' input').on('change', function () {
-          var id = this.checked ? onId : offId;
-          if (id) jeedom.cmd.execute({ id: id });
-        });
-      }
-      function setToggle(cls, v) { $w.find('.' + cls + ' input').prop('checked', isOn(v)); }
-      bindToggle('hz2-prog', '#ProgOn_id#', '#ProgOff_id#');
-      bindToggle('hz2-lock', '#LockOn_id#', '#LockOff_id#');
-      bindToggle('hz2-window', '#WindowSwitchOn_id#', '#WindowSwitchOff_id#');
+    /* ---------- Interrupteurs ---------- */
+    function bindSwitch(cls, onId, offId) {
+      $root.find(cls).on('change', function () {
+        jeedom.cmd.execute({ id: this.checked ? onId : offId });
+      });
+    }
+    bindSwitch('.hz2-chk-prog', '#ProgOn_id#', '#ProgOff_id#');
+    bindSwitch('.hz2-chk-lock', '#LockOn_id#', '#LockOff_id#');
+    bindSwitch('.hz2-chk-win', '#WindowSwitchOn_id#', '#WindowSwitchOff_id#');
 
-      /* ---------- mises à jour Jeedom ---------- */
-      jeedom.cmd.update['#cur_temp_id#'] = function (_options) { st.cur = num(_options.display_value); render(); };
-      jeedom.cmd.update['#eco_temp_id#'] = function (_options) { if (st.drag !== 'eco') { st.eco = num(_options.display_value); render(); } };
-      jeedom.cmd.update['#cft_temp_id#'] = function (_options) { if (st.drag !== 'cft') { st.cft = num(_options.display_value); render(); } };
-      jeedom.cmd.update['#cur_humi_id#'] = function (_options) {
-        var h = num(_options.display_value);
-        $w.find('.hz2-humi-v').text(fin(h) ? h : '--');
-      };
-      jeedom.cmd.update['#mode_id#'] = function (_options) { setMode(_options.display_value); };
-      jeedom.cmd.update['#etatprog_id#'] = function (_options) { setToggle('hz2-prog', _options.display_value); };
-      jeedom.cmd.update['#etatlock_id#'] = function (_options) { setToggle('hz2-lock', _options.display_value); };
-      jeedom.cmd.update['#WindowSwitch_id#'] = function (_options) { setToggle('hz2-window', _options.display_value); };
+    /* ---------- Dérogation ---------- */
+    var dDays = clamp(parseInt('#derog_time_vacances_cmd#', 10) || 1, 1, 30);
+    var dMin = clamp(Math.round((parseInt('#derog_time_boost_cmd#', 10) || 30) / 30) * 30, 30, 180);
+    var dMode = parseInt('#derog_mode_cmd#', 10);
+    var ICONS = ['fa-power-off', 'fa-suitcase', 'fa-rocket', 'fa-user'];
+    function setDerog(m) {
+      m = parseInt(m, 10); if (isNaN(m) || m < 0 || m > 3) m = 0;
+      dMode = m;
+      var $i = $root.find('.hz2-derog-icon');
+      $i.attr('class', 'hz2-derog-icon fas ' + ICONS[m]);
+      var txt = ['Off', 'Vacances (' + dDays + ' j)', 'Boost (' + dMin + ' min)', 'Détection de présence'][m];
+      $root.find('.hz2-derog-txt').text(txt);
+    }
+    function labels() {
+      $root.find('.hz2-v-vac').text($root.find('.hz2-r-vac').val() + ' j');
+      $root.find('.hz2-v-boost').text($root.find('.hz2-r-boost').val() + ' min');
+    }
+    $root.find('.hz2-r-vac').val(dDays);
+    $root.find('.hz2-r-boost').val(dMin);
+    labels();
 
-      /* ---------- valeurs initiales ---------- */
-      st.cur = num('#cur_temp_cmd#');
-      st.eco = num('#eco_temp_cmd#');
-      st.cft = num('#cft_temp_cmd#');
-      render();
-      jeedom.cmd.update['#cur_humi_id#']({ display_value: '#cur_humi_cmd#' });
-      setMode('#mode_cmd#');
-      setToggle('hz2-prog', '#etatprog_cmd#');
-      setToggle('hz2-lock', '#etatlock_cmd#');
-      setToggle('hz2-window', '#WindowSwitch_cmd#');
-    })();
+    $root.find('.hz2-d-off').on('click', function () {
+      setDerog(0); jeedom.cmd.execute({ id: '#derog_off_id#' });
+    });
+    $root.find('.hz2-d-pres').on('click', function () {
+      setDerog(3); jeedom.cmd.execute({ id: '#derog_presence_id#' });
+    });
+    $root.find('.hz2-r-vac').on('input', labels).on('change', function () {
+      dDays = parseInt(this.value, 10); labels(); setDerog(1);
+      jeedom.cmd.execute({ id: '#derog_vacances_id#', value: { slider: dDays } });
+    });
+    $root.find('.hz2-r-boost').on('input', labels).on('change', function () {
+      dMin = parseInt(this.value, 10); labels(); setDerog(2);
+      jeedom.cmd.execute({ id: '#derog_boost_id#', value: { slider: dMin } });
+    });
+
+    /* ---------- Mises à jour Jeedom ---------- */
+    jeedom.cmd.update['#cur_temp_id#'] = function (o) { S.cur = parseFloat(o.display_value); draw(); };
+    jeedom.cmd.update['#eco_temp_id#'] = function (o) { if (!drag || drag.k !== 'eco') { S.eco = parseFloat(o.display_value); draw(); } };
+    jeedom.cmd.update['#cft_temp_id#'] = function (o) { if (!drag || drag.k !== 'cft') { S.cft = parseFloat(o.display_value); draw(); } };
+
+    jeedom.cmd.update['#cur_humi_id#'] = function (o) {
+      $root.find('.hz2-humi').text(o.display_value === '' || o.display_value === undefined ? '' : o.display_value + ' ' + (o.display_unit || ''));
+      $root.find('.hz2-humi-tip').attr('title', 'Humidité de la pièce<br>Date de valeur: ' + o.valueDate + '<br>Date de collecte: ' + o.collectDate);
+    };
+    jeedom.cmd.update['#mode_id#'] = function (o) { setMode(o.display_value); };
+    jeedom.cmd.update['#etatprog_id#'] = function (o) { $root.find('.hz2-chk-prog').prop('checked', on(o.display_value)); };
+    jeedom.cmd.update['#etatlock_id#'] = function (o) { $root.find('.hz2-chk-lock').prop('checked', on(o.display_value)); };
+    jeedom.cmd.update['#WindowSwitch_id#'] = function (o) { $root.find('.hz2-chk-win').prop('checked', on(o.display_value)); };
+    jeedom.cmd.update['#derog_mode_id#'] = function (o) { setDerog(o.display_value); };
+
+    /* ---------- Valeurs initiales ---------- */
+    draw();
+    setMode('#mode_cmd#');
+    setDerog(dMode);
+    jeedom.cmd.update['#cur_humi_id#']({ display_value: '#cur_humi_cmd#', display_unit: '#cur_humi_unite#', collectDate: '#cur_humi_CollectDate#', valueDate: '#cur_humi_ValueDate#' });
+    jeedom.cmd.update['#etatprog_id#']({ display_value: '#etatprog_cmd#' });
+    jeedom.cmd.update['#etatlock_id#']({ display_value: '#etatlock_cmd#' });
+    jeedom.cmd.update['#WindowSwitch_id#']({ display_value: '#WindowSwitch_cmd#' });
+  })();
   </script>
 </div>
