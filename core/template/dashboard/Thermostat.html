@@ -1,0 +1,273 @@
+<div class="eqLogic eqLogic-widget text-center allowResize" data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#" data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" style="width: #width#;height: #height#;#style#">
+  <div class="widget-name">
+    <span style="color:#background-color#" title="#alert_name#">
+      <i class='#alert_icon#'></i>
+    </span>
+    <span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#">
+      <i class="fas fa-sync"></i>
+    </span>
+    <span class="reportModeVisible">#name_display# <span class="object_name">#object_name#</span></span>
+    <a href="#eqLink#" class="reportModeHidden">#name_display# <span class="object_name">#object_name#</span></a>
+  </div>
+
+  <style>
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-svg { width:100%; max-width:280px; height:auto; display:block; margin:4px auto 0 auto; user-select:none; -webkit-user-select:none; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-h { cursor:grab; touch-action:none; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-h:active { cursor:grabbing; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-modes { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 6px 0 6px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode { --c:#6c757d; display:inline-block; padding:3px 8px; font-size:12px; line-height:1.3; border:1px solid var(--c); border-radius:12px; color:var(--c); background:transparent; cursor:pointer; transition:background .2s,color .2s; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode.active { background:var(--c); color:#fff; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Off"] { --c:#6c757d; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort"] { --c:#e8590c; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort-2"] { --c:#f08c00; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Confort-1"] { --c:#d9a400; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Eco"] { --c:#2f9e44; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode[data-mode="Hors Gel"] { --c:#1c7ed6; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-toggles { display:flex; justify-content:space-around; align-items:flex-start; margin:8px 4px 6px 4px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-tg { display:flex; flex-direction:column; align-items:center; font-size:11px; gap:3px; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw { position:relative; display:inline-block; width:38px; height:20px; margin:0; cursor:pointer; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input { opacity:0; width:0; height:0; position:absolute; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw .hz2-knob { position:absolute; inset:0; background:#adb5bd; border-radius:20px; transition:background .2s; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw .hz2-knob:before { content:""; position:absolute; width:16px; height:16px; left:2px; top:2px; background:#fff; border-radius:50%; transition:transform .2s; box-shadow:0 1px 2px rgba(0,0,0,.4); }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input:checked + .hz2-knob { background:#2f9e44; }
+    .eqLogic[data-eqLogic_uid="#uid#"] .hz2-sw input:checked + .hz2-knob:before { transform:translateX(18px); }
+  </style>
+
+  <svg class="hz2-svg" viewBox="0 0 240 190" xmlns="http://www.w3.org/2000/svg">
+    <g class="hz2-arc"></g>
+    <g class="hz2-ticks"></g>
+    <g class="hz2-cur" style="display:none">
+      <circle r="5" fill="#ffffff" stroke="#343a40" stroke-width="2"></circle>
+    </g>
+
+    <text x="120" y="128" text-anchor="middle" font-size="38" fill="currentColor"><tspan class="hz2-temp-v">--</tspan><tspan font-size="16" dx="2">#cur_temp_unite#</tspan></text>
+    <text class="hz2-humi" x="120" y="152" text-anchor="middle" font-size="15" fill="currentColor" style="display:#cur_humi_display#"><tspan class="hz2-humi-v">--</tspan> <tspan>#cur_humi_unite#</tspan></text>
+
+    <g class="hz2-h hz2-h-eco" data-k="eco" style="display:none">
+      <circle r="12" fill="#2f9e44" stroke="#ffffff" stroke-width="2"></circle>
+      <text text-anchor="middle" dy="3.2" font-size="9" font-weight="bold" fill="#ffffff" style="pointer-events:none">--</text>
+    </g>
+    <g class="hz2-h hz2-h-cft" data-k="cft" style="display:none">
+      <circle r="12" fill="#f76707" stroke="#ffffff" stroke-width="2"></circle>
+      <text text-anchor="middle" dy="3.2" font-size="9" font-weight="bold" fill="#ffffff" style="pointer-events:none">--</text>
+    </g>
+  </svg>
+
+  <div class="hz2-modes">
+    <span class="hz2-mode" data-mode="Off" data-cmd="#Off_id#" style="display:#Off_display#">Off</span>
+    <span class="hz2-mode" data-mode="Confort" data-cmd="#Confort_id#" style="display:#Confort_display#">Confort</span>
+    <span class="hz2-mode" data-mode="Confort-2" data-cmd="#Confort-2_id#" style="display:#Confort-2_display#">Confort-2</span>
+    <span class="hz2-mode" data-mode="Confort-1" data-cmd="#Confort-1_id#" style="display:#Confort-1_display#">Confort-1</span>
+    <span class="hz2-mode" data-mode="Eco" data-cmd="#Eco_id#" style="display:#Eco_display#">Eco</span>
+    <span class="hz2-mode" data-mode="Hors Gel" data-cmd="#HorsGel_id#" style="display:#HorsGel_display#">Hors Gel</span>
+  </div>
+
+  <div class="hz2-toggles">
+    <div class="hz2-tg hz2-prog" style="display:#etatprog_display#">
+      <label class="hz2-sw"><input type="checkbox"><span class="hz2-knob"></span></label>
+      <span>Programmation</span>
+    </div>
+    <div class="hz2-tg hz2-lock" style="display:#etatlock_display#">
+      <label class="hz2-sw"><input type="checkbox"><span class="hz2-knob"></span></label>
+      <span>Verrouillage</span>
+    </div>
+    <div class="hz2-tg hz2-window" style="display:#WindowSwitch_display#">
+      <label class="hz2-sw"><input type="checkbox"><span class="hz2-knob"></span></label>
+      <span>Fenêtre ouverte</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var $w = $('.eqLogic[data-eqLogic_uid="#uid#"]');
+      var svg = $w.find('.hz2-svg')[0];
+      if (!svg) return;
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var CX = 120, CY = 120, R = 92, A0 = -120, A1 = 120;   // arc de 240°, 0° = midi, sens horaire
+      var STEP = 0.5;                                          // pas de la consigne
+      var SET = { eco: '#eco_temp_consigne_id#', cft: '#cft_temp_consigne_id#' };
+      var st = { cur: NaN, eco: NaN, cft: NaN, min: 10, max: 30, drag: null, start: NaN };
+
+      /* ---------- utilitaires ---------- */
+      function num(v) { v = parseFloat(String(v).replace(',', '.')); return isNaN(v) ? NaN : v; }
+      function fin(x) { return typeof x === 'number' && isFinite(x); }
+      function fmt(v) { return fin(v) ? String(Math.round(v * 10) / 10) : '--'; }
+      function el(n, a, p) {
+        var e = document.createElementNS(NS, n);
+        for (var k in a) e.setAttribute(k, a[k]);
+        if (p) p.appendChild(e);
+        return e;
+      }
+      function pt(a, r) { var t = a * Math.PI / 180; return [CX + r * Math.sin(t), CY - r * Math.cos(t)]; }
+      function v2a(v) {
+        v = Math.max(st.min, Math.min(st.max, v));
+        return A0 + (v - st.min) / (st.max - st.min) * (A1 - A0);
+      }
+
+      /* ---------- dégradé bleu -> rouge ---------- */
+      var STOPS = ['#3b82f6', '#22d3ee', '#facc15', '#fb923c', '#ef4444'];
+      function rgb(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+      function colorAt(t) {
+        t = Math.max(0, Math.min(1, t));
+        var x = t * (STOPS.length - 1), i = Math.min(Math.floor(x), STOPS.length - 2), f = x - i;
+        var a = rgb(STOPS[i]), b = rgb(STOPS[i + 1]);
+        return 'rgb(' + [0, 1, 2].map(function (j) { return Math.round(a[j] + (b[j] - a[j]) * f); }).join(',') + ')';
+      }
+
+      /* ---------- arc (construit une fois, bouts arrondis) ---------- */
+      (function buildArc() {
+        var g = $w.find('.hz2-arc')[0], N = 72, span = A1 - A0;
+        for (var i = 0; i < N; i++) {
+          var a0 = A0 + i * span / N - (i > 0 ? 0.4 : 0), a1 = A0 + (i + 1) * span / N;
+          var p0 = pt(a0, R), p1 = pt(a1, R);
+          el('path', {
+            d: 'M' + p0[0] + ' ' + p0[1] + ' A' + R + ' ' + R + ' 0 0 1 ' + p1[0] + ' ' + p1[1],
+            fill: 'none', 'stroke-width': 12, stroke: colorAt((i + 0.5) / N)
+          }, g);
+        }
+        var s = pt(A0, R), e = pt(A1, R);
+        el('circle', { cx: s[0], cy: s[1], r: 6, fill: colorAt(0) }, g);
+        el('circle', { cx: e[0], cy: e[1], r: 6, fill: colorAt(1) }, g);
+      })();
+
+      /* ---------- échelle et graduation ---------- */
+      function calcScale() {
+        var lo = [st.cur, st.eco].filter(fin), hi = [st.cur, st.cft].filter(fin);
+        var lowRef = lo.length ? Math.min.apply(null, lo) : 15;
+        var highRef = hi.length ? Math.max.apply(null, hi) : 25;
+        st.min = Math.floor((lowRef - 5) / 2) * 2;
+        st.max = Math.ceil((highRef + 5) / 2) * 2;
+      }
+      function buildTicks() {
+        var g = $w.find('.hz2-ticks')[0];
+        while (g.firstChild) g.removeChild(g.firstChild);
+        for (var t = st.min; t <= st.max; t += 1) {
+          var a = v2a(t), big = (t % 5 === 0);
+          var p0 = pt(a, 79), p1 = pt(a, big ? 71 : 75);
+          el('line', { x1: p0[0], y1: p0[1], x2: p1[0], y2: p1[1], stroke: 'currentColor', 'stroke-width': big ? 1.2 : 0.8, opacity: big ? 0.7 : 0.45 }, g);
+          if (big) {
+            var pl = pt(a, 62);
+            var tx = el('text', { x: pl[0], y: pl[1], 'text-anchor': 'middle', dy: '2.5', 'font-size': 7, fill: 'currentColor', opacity: 0.6 }, g);
+            tx.textContent = t;
+          }
+        }
+      }
+
+      /* ---------- placement des curseurs ---------- */
+      function place() {
+        ['eco', 'cft'].forEach(function (k) {
+          var h = $w.find('.hz2-h-' + k)[0], v = st[k];
+          if (!fin(v)) { h.style.display = 'none'; return; }
+          h.style.display = '';
+          var p = pt(v2a(v), R);
+          h.setAttribute('transform', 'translate(' + p[0] + ',' + p[1] + ')');
+          h.querySelector('text').textContent = fmt(v);
+        });
+        var c = $w.find('.hz2-cur')[0];
+        if (fin(st.cur)) {
+          var pc = pt(v2a(st.cur), R);
+          c.style.display = '';
+          c.setAttribute('transform', 'translate(' + pc[0] + ',' + pc[1] + ')');
+        } else {
+          c.style.display = 'none';
+        }
+        $w.find('.hz2-temp-v').text(fmt(st.cur));
+      }
+      function render() {
+        if (!st.drag) { calcScale(); buildTicks(); }
+        place();
+      }
+
+      /* ---------- glisser les consignes eco / confort ---------- */
+      function toSvg(e) {
+        var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+        return p.matrixTransform(svg.getScreenCTM().inverse());
+      }
+      $w.find('.hz2-h').each(function () {
+        var k = this.getAttribute('data-k');
+        this.addEventListener('pointerdown', function (e) {
+          if (!SET[k]) return;
+          st.drag = k; st.start = st[k];
+          try { svg.setPointerCapture(e.pointerId); } catch (x) {}
+          this.parentNode.appendChild(this);   // passe au premier plan
+          e.preventDefault(); e.stopPropagation();
+        });
+      });
+      svg.addEventListener('pointermove', function (e) {
+        if (!st.drag) return;
+        var k = st.drag, p = toSvg(e);
+        var a = Math.atan2(p.x - CX, -(p.y - CY)) * 180 / Math.PI;
+        if (a > A1) a = A1; else if (a < A0) a = A0;
+        var v = st.min + (a - A0) / (A1 - A0) * (st.max - st.min);
+        v = Math.round(v / STEP) * STEP;
+        if (k === 'eco') { var hiLim = fin(st.cft) ? st.cft - STEP : st.max; v = Math.max(st.min, Math.min(hiLim, v)); }
+        else { var loLim = fin(st.eco) ? st.eco + STEP : st.min; v = Math.min(st.max, Math.max(loLim, v)); }
+        st[k] = v;
+        place();
+        e.preventDefault();
+      });
+      function endDrag(e) {
+        if (!st.drag) return;
+        var k = st.drag; st.drag = null;
+        try { svg.releasePointerCapture(e.pointerId); } catch (x) {}
+        if (st[k] !== st.start && SET[k]) {
+          jeedom.cmd.execute({ id: SET[k], value: { slider: st[k] } });
+        }
+        render();
+      }
+      svg.addEventListener('pointerup', endDrag);
+      svg.addEventListener('pointercancel', endDrag);
+
+      /* ---------- boutons de mode ---------- */
+      function setMode(m) {
+        m = $.trim(String(m)).toLowerCase();
+        $w.find('.hz2-mode').each(function () {
+          $(this).toggleClass('active', String($(this).attr('data-mode')).toLowerCase() === m);
+        });
+      }
+      $w.find('.hz2-mode').on('click', function () {
+        var id = $(this).attr('data-cmd');
+        setMode($(this).attr('data-mode'));       // retour visuel immédiat
+        if (id) jeedom.cmd.execute({ id: id });
+      });
+
+      /* ---------- interrupteurs ---------- */
+      function isOn(v) { v = String(v).toLowerCase(); return v === '1' || v === 'true'; }
+      function bindToggle(cls, onId, offId) {
+        $w.find('.' + cls + ' input').on('change', function () {
+          var id = this.checked ? onId : offId;
+          if (id) jeedom.cmd.execute({ id: id });
+        });
+      }
+      function setToggle(cls, v) { $w.find('.' + cls + ' input').prop('checked', isOn(v)); }
+      bindToggle('hz2-prog', '#ProgOn_id#', '#ProgOff_id#');
+      bindToggle('hz2-lock', '#LockOn_id#', '#LockOff_id#');
+      bindToggle('hz2-window', '#WindowSwitchOn_id#', '#WindowSwitchOff_id#');
+
+      /* ---------- mises à jour Jeedom ---------- */
+      jeedom.cmd.update['#cur_temp_id#'] = function (_options) { st.cur = num(_options.display_value); render(); };
+      jeedom.cmd.update['#eco_temp_id#'] = function (_options) { if (st.drag !== 'eco') { st.eco = num(_options.display_value); render(); } };
+      jeedom.cmd.update['#cft_temp_id#'] = function (_options) { if (st.drag !== 'cft') { st.cft = num(_options.display_value); render(); } };
+      jeedom.cmd.update['#cur_humi_id#'] = function (_options) {
+        var h = num(_options.display_value);
+        $w.find('.hz2-humi-v').text(fin(h) ? h : '--');
+      };
+      jeedom.cmd.update['#mode_id#'] = function (_options) { setMode(_options.display_value); };
+      jeedom.cmd.update['#etatprog_id#'] = function (_options) { setToggle('hz2-prog', _options.display_value); };
+      jeedom.cmd.update['#etatlock_id#'] = function (_options) { setToggle('hz2-lock', _options.display_value); };
+      jeedom.cmd.update['#WindowSwitch_id#'] = function (_options) { setToggle('hz2-window', _options.display_value); };
+
+      /* ---------- valeurs initiales ---------- */
+      st.cur = num('#cur_temp_cmd#');
+      st.eco = num('#eco_temp_cmd#');
+      st.cft = num('#cft_temp_cmd#');
+      render();
+      jeedom.cmd.update['#cur_humi_id#']({ display_value: '#cur_humi_cmd#' });
+      setMode('#mode_cmd#');
+      setToggle('hz2-prog', '#etatprog_cmd#');
+      setToggle('hz2-lock', '#etatlock_cmd#');
+      setToggle('hz2-window', '#WindowSwitch_cmd#');
+    })();
+  </script>
+</div>

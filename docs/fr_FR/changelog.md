@@ -1,3 +1,9 @@
+# 12/12/2026 (dev)
+- Ajout d'un nouveau template (uniquement pour le pilote_pro)
+- Récupération du cur_mode (non activé)
+- Refactoring pour que le token ne soit utilisé que dans la classe API
+- Amélioration de la prise en charge du radiateur BLOOM (cur_temp, cft_temp, eco_temp) - Je cherche un testeur pour le bloom
+
 # 15/09/2026 (stable)
 - Correction et amélioration de la **prise en charge des modules de première génération** (Heatzy - Pilote_V1)
   - Correction de l'envoi et récéption de commande en WebSocket (merci @SylvainF et @toysnic pour les tests)

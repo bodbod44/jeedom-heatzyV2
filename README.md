@@ -1,5 +1,5 @@
 # jeedom-heatzy
-Plugin heatzy pour la box domotique jeedom
+Plugin heatzy pour la domotique jeedom
 
 Ce plugin permet de gerer les modules de la marque Heatzy
 

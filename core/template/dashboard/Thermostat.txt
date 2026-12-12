@@ -1,0 +1,98 @@
+Faire un template jeedom pour le plugin heatzyV2.
+
+Un bandeau devra être présent en haut du template avec le nom de l'équipement et le refresh a droite avec le code suivant :
+<div class="eqLogic eqLogic-widget text-center allowResize" data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#" data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" style="width: #width#;height: #height#;#style#">
+  <div class="widget-name">
+    <span style="color:#background-color#" title="#alert_name#">
+      <i class='#alert_icon#'></i>
+    </span>
+    <span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#">
+      <i class="fas fa-sync"></i>
+    </span>
+    <span class="reportModeVisible">#name_display# <span class="object_name">#object_name#</span></span>
+    <a href="#eqLink#" class="reportModeHidden">#name_display# <span class="object_name">#object_name#</span></a>
+  </div>
+  
+
+Le thermostat doit etre de forme circulaire ou en arc de cercle allant avec un dégradé de couleur allant de bleu (froid) vers le rouge (chaud)
+Le froid à gauche démarrera 3° avant la plus petite valeur entre la temperature courante et la temperature éco (par palier de 2°)
+Le chaud à droite finira 3° après la plus grande valeur entre la temperature courante et la temperature confort (par palier de 2°)
+Les 2 bouts de l'arc de cercle seront arrondis
+La graduation de l'arc de cercle devra être présente en petit
+
+La température courante, la temperture éco et la temperature confort doivent etre visible sur l'arc de cercle avec une petite feuille (éco) et un petit soleil (confort)
+
+On doit pouvoir déplacer les temperatures éco et confort pour changer la consigne dans jeedom.
+Il n'y aura pas de légende pour les curseurs eco et confort
+
+La temperature courante est affichée au milieu (font-size="38")
+En dessous, le taux d'humidité est affiché (font-size="15")
+
+En dessous, prévoir des boutons permettant de changer de mode (Off, Confort, Confort-2, Confort-1, Eco, Hors Gel)
+L'affichage des boutons est conditionné à leur visibilité
+Le bouton qui aura son mode actif devra être dans un autre couleur
+Lors d'un changement de mode, issu du template ou issu de jeedom, le bouton en coukleur devra être modifié
+
+En dessous, 3 sliders ON/OFF pour :
+ - Activer ou non la programmation
+ - Activer ou non le verouilllage
+ - Activer ou non la detection de fenetre ouverte
+
+Informations jeedom :
+---------------------
+L'id de l'action de refresh est : #refresh_id#
+
+Id de la commande avec du taux d'humidité courant : #cur_humi_id#
+Valeur du taux d'humidité courant : #cur_humi_cmd#
+Unité du taux d'humidité courant : #cur_humi_unite#
+
+Id de la commande avec la temperature courante : #cur_temp_id#
+Valeur de la Temperature courante : #cur_temp_cmd#
+Unité de la Temperature courante : #cur_temp_unite#
+
+Id de la commande avec la température Consigne Confort #eco_temp_id#
+Valeur Température Consigne éco #eco_temp_cmd#
+Unité de la temperature Consigne éco #eco_temp_unite#
+Id de la commande permettant de modifier la consigne éco : #eco_temp_consigne_id#
+
+Id de la commande avec la température Consigne Confort #cft_temp_id#
+Valeur Température Consigne Confort #cft_temp_cmd#
+Unité de la temperature Consigne confort #cft_temp_unite#
+Id de la commande permettant de modifier la  consigne confort : #cft_temp_consigne_id#
+
+Id de l'action permettant de basculer en mode Off       : #Off_id#
+Id de l'action permettant de basculer en mode Confort   : #Confort_id#
+Id de l'action permettant de basculer en mode Confort-2 : #Confort-2_id#
+Id de l'action permettant de basculer en mode Confort-1 : #Confort-1_id#
+Id de l'action permettant de basculer en mode Eco       : #Eco_id#
+Id de l'action permettant de basculer en mode Hors Gel  : #HorsGel_id#
+
+Id de la valeur de mode courant : #mode_id#
+Valeur de mode courant ('Confort','Eco','Hors Gel','Off','Confort-1','Confort-2') : #mode_cmd#
+
+Id de l'état de la programmation                              : #etatprog_id#
+Valeur de l'état de la programmation                          : #etatprog_cmd# (valeur 0 ou 1)
+Id de l'action permettant de basculer la progrmmation sur ON  : #ProgOn_id#
+Id de l'action permettant de basculer la progrmmation sur OFF : #ProgOff_id
+
+Id de l'état du vérouillage                                  : #etatlock_id#
+Valeur de l'état du vérouillage                              : #etatlock_cmd# (valeur 0 ou 1)
+Id de l'action permettant de basculer le vérouillage sur ON  : #LockOn_id#
+Id de l'action permettant de basculer le vérouillage sur OFF : #LockOff_id#
+
+Id de l'état de la detection de fenetre ouverte                               : #WindowSwitch_id#
+Valeur de l'état du vérouillage                                               : #WindowSwitch_cmd# (valeur 0 ou 1)
+Id de l'action permettant de basculer la detection de fenetre ouverte sur ON  : #WindowSwitchOn_id#
+Id de l'action permettant de basculer la detection de fenetre ouverte sur OFF : #WindowSwitchOff_id#
+
+Visibiité du bouton Off                    : #Off_display#       (valeur si visible '#Off_display#'       et valeur si invisible 'none;')
+Visibiité du bouton Confort                : #Confort_display#   (valeur si visible '#Confort_display#'   et valeur si invisible 'none;')
+Visibiité du bouton Confort-2              : #Confort-2_display# (valeur si visible '#Confort-2_display#' et valeur si invisible 'none;')
+Visibiité du bouton Confort-1              : #Confort-1_display# (valeur si visible '#Confort-1_display#' et valeur si invisible 'none;')
+Visibiité du bouton Eco                    : #Eco_display#       (valeur si visible '#Eco_display#'       et valeur si invisible 'none;')
+Visibiité du bouton Hors Gel               : #HorsGel_display#   (valeur si visible '#HorsGel_display#'   et valeur si invisible 'none;')
+Visibilité du taux d'humidité              : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
+Visibilité de la programmation             : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
+Visibilité du verrouillage                 : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
+Visibilité de la detection fenetre ovuerte : #cur_humi_display#  (valeur si visible '#cur_humi_display#'  et valeur si invisible 'none;')
+

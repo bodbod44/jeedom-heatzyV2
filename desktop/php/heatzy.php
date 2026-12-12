@@ -307,8 +307,9 @@ $eqLogics = eqLogic::byType($plugin->getId());
 							<div class="col-sm-2 alert alert-info" style="width:100%;">
 								Ce parametre permet de choisir le template pemettant d'affiche les modules dans jeedom (bouton, image ...)
 								<ul>
-									<li>Jeedom : Utilisation du template de base jeedom</li>
 									<li>bodbod : Template du plugin commun à tous les modules</li>
+									<li>Thermostat : Template experimental pour le pilote_pro uniquement</li>
+									<li>Jeedom : Utilisation du template de base jeedom</li>
 								</ul>
 							</div>
 						</div>
@@ -321,6 +322,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 							<div class="col-sm-6">
 								<select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="TypeTemplate" title=""  style="width:300px;" onchange="AffichageTemplateBodbod()">
 									<option value="0">{{Template heatzy bodbod (par défaut)}}</option>
+									<option value="1">{{Template Termostat (uniquemnt sur pilote_pro)}}</option>
 									<option value="2">{{Template jeedom}}</option>
 								</select>
 							</div>
@@ -510,7 +512,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 	});
 
 	function AffichageTemplateBodbod() {
-		if( $('[data-l1key="configuration"][data-l2key="TypeTemplate"] option:selected').val() == 0 )
+		if( $('[data-l1key="configuration"][data-l2key="TypeTemplate"] option:selected').val() == 0 ) // n° de template
 			$('.class_ExclureBodbod').attr('style', 'display:none;');
 		else
 			$('.class_ExclureBodbod').attr('style', 'display:xxx;');

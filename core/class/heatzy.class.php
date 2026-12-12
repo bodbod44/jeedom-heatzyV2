@@ -1222,6 +1222,12 @@ class heatzy extends eqLogic {
             case '0': // template bodbod
                 $html = template_replace( array_merge( $replace , $this->ReplacetoHtml()) , getTemplate('core', $_version, 'Dashboard','heatzy')); // template commun (bodbod)
                 break;
+            case '1': // template thermostat (uniquement pilote_pro)
+                if( $this->getConfiguration('product_name' , '') == 'Pilote_Pro' )
+                    $html = template_replace( array_merge( $replace , $this->ReplacetoHtml()) , getTemplate('core', $_version, 'Thermostat','heatzy')); // template thermostat
+                else
+                    $html = template_replace( array_merge( $replace , $this->ReplacetoHtml()) , getTemplate('core', $_version, 'Dashboard','heatzy')); // template commun (bodbod)
+                break;
             case '2': // template jeedom
                 return parent::toHtml($_version);
                 break;
