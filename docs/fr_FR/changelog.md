@@ -1,4 +1,4 @@
-# 12/12/2026 (dev)
+# 13/12/2026 (beta)
 - Ajout d'un nouveau template (uniquement pour le pilote_pro)
 - Récupération du cur_mode (non activé)
 - Refactoring pour que le token ne soit utilisé que dans la classe API

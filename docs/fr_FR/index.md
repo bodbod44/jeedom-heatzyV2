@@ -116,6 +116,13 @@ Configuration des commandes des modules connectés Heatzy
 
 ![heatzy5](../images/WidgetDesktop_PiloteSoc.png)![heatzy6](../images/WidgetDesktop_PilotePro.png)![heatzy7](../images/WidgetDesktop_Glow.png)![heatzy8](../images/WidgetDesktop_Shine.png)![heatzy9](../images/WidgetDesktop_Flam.png)
 
+
+### Wigdet Thermostat pour le pilote_Pro
+
+Un nouveau template a été créé spécifiquement pour le pilote pro
+![heatzy5](../images/WidgetThermostatPilotePro.png)
+
+
 ### Wigdet dashboard mobile
 
 ![heatzy10](../images/WidgetMobile.png)
