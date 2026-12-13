@@ -49,12 +49,12 @@ En dessous, 3 sliders ON/OFF pour :
  - Activer ou non la detection de fenetre ouverte
  
 En dessous, afficher le mode de dérogation précédé de l'intitulé "Dérogation en cours : " :
- - Icone OFF pour le mode "Off" (derog_mode = 0)
- - Icone Valise pour le mode "Vacances" (derog_mode = 1)
+ - Icone OFF pour derog_mode = 0
+ - Icone Valise pour derog_mode = 1
    - Afficher le nombre de jours
- - Icone Boost pour le mode "Boost" (derog_mode = 2)
+ - Icone Boost pour derog_mode = 2
    - Afficher le nombre de minutes
- - Icone bonhomme pour le mode "détéction de présence" (derog_mode = 3)
+ - Icone bonhomme pour derog_mode = 3
 Puis les 4 actions agissant sur la dérogation :
  - Un bouton Off permettant d'arrêter la dérogation
  - Un bouton avec un bonhomme permettant d'activer le mode de derogation par detection de présence
@@ -63,7 +63,7 @@ Puis les 4 actions agissant sur la dérogation :
 
 Informations jeedom :
 ---------------------
-L'id de l'action de refresh est : #refresh_id#
+L'id de la commande de refresh est : #refresh_id#
 
 Id de la commande avec du taux d'humidité courant : #cur_humi_id#
 Valeur du taux d'humidité courant : #cur_humi_cmd#
