@@ -53,11 +53,9 @@ class Synchro {
             log::add('heatzy', 'warning',  __METHOD__.'(ln '.__LINE__.')'.' : heatzy::Login - impossible de se connecter à : '.HttpGizwits::$UrlGizwits);
             return false;
         }
-            
-        $UserToken = config::byKey('UserToken','heatzy','none');
       
         /// Bindings
-        $aDevices = HttpGizwits::Bindings($UserToken);
+        $aDevices = HttpGizwits::Bindings();
       
         if($aDevices === false) {
             log::add('heatzy', 'warning',  __METHOD__.'(ln '.__LINE__.')'.' : HttpGizwits::Bindings - impossible de se connecter à : '.HttpGizwits::$UrlGizwits);
@@ -362,16 +360,16 @@ class Synchro {
             $Freq_stats = config::byKey('Freq_stats','heatzy','1') ;
             if( (date("H") % $Freq_stats ) == 0 ){
                 $delai_sleep = rand(0, 3300 ) ;
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchro::StatsHeatzy()... (Attente=3300 * '.$Freq_stats.'='.$delai_sleep.'s)' );
+                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchro::StatsHeatzy()... (Attente='.$delai_sleep.'s)' );
                 sleep( $delai_sleep ) ;
             }
             else{
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchro::StatsHeatzy() KO' );
+                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchro::StatsHeatzy() KO - $Freq_stats='.$Freq_stats );
                 return false ;
             }
         }
-      else
-        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Mode forcé' );
+        else
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Mode forcé' );
         
         $eqLogics = eqLogic::byType('heatzy'); // récup tous les équipements heatzy
         foreach ($eqLogics as $eqLogic) {
@@ -414,7 +412,7 @@ class Synchro {
                 HttpGizwits::SetStatsHeatzy( json_encode( $stats ) ) ;
             }
             sleep(3) ;
-        }
+        } // foreach $eqLogics
         return true ;
     }
     
