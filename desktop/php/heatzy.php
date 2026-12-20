@@ -161,16 +161,22 @@ $eqLogics = eqLogic::byType($plugin->getId());
 									<label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isVisible" checked/>{{Visible}}</label>
 								</div>
 							</div>
-							<div class="form-group">
-								<label class="col-sm-4 control-label">{{MAC}}</label>
-								<div class="col-sm-6">
-									<input type="text" class="form-control eqLogicAttr" data-l1key="configuration" data-l2key="mac" readonly/>
-								</div>
-							</div>
 							<div class="form-group expertModeVisible">
 								<label class="col-sm-4 control-label">{{DID}}</label>
 								<div class="col-sm-6">
 									<input type="text" class="eqLogicAttr form-control" data-l1key="logicalId" readonly/>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-sm-4 control-label">{{IP}}</label>
+								<div class="col-sm-6">
+									<input type="text" class="form-control eqLogicAttr" data-l1key="configuration" data-l2key="ip"/>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-sm-4 control-label">{{MAC}}</label>
+								<div class="col-sm-6">
+									<input type="text" class="form-control eqLogicAttr" data-l1key="configuration" data-l2key="mac" readonly/>
 								</div>
 							</div>
 							<div class="form-group">
@@ -247,6 +253,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								<label class="col-sm-3 control-label">{{mcu_hard_version}}</label>
 								<div class="col-sm-3">
 									<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="mcu_hard_version" title="{{mcu_hard_version}}" style="font-size : 1em;cursor : default;"></span>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-sm-3 control-label">{{GAgent_version}}</label>
+								<div class="col-sm-3">
+									<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="GAgent_version" title="{{GAgent_version}}" style="font-size : 1em;cursor : default;"></span>
 								</div>
 							</div>
 						</fieldset>

@@ -100,6 +100,7 @@ class HttpGizwits {
      */
 //class HttpGizwits
     public static function GetProduitInfo($ProductKey) {
+        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
 
         if(empty($ProductKey)){
             log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': argument invalide');
@@ -119,8 +120,10 @@ class HttpGizwits {
 
         /// Initialisation de la ressources curl
         $gizwits = curl_init();
-        if ($gizwits === false)
+        if ($gizwits === false){
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': curl_init KO');
             return false;
+        }
              
         /// Configuration des options
         curl_setopt_array($gizwits, $params);
@@ -149,6 +152,43 @@ class HttpGizwits {
         if( self::$DebugExport ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': aRep='.  var_export($aRep  , true));
         
         return $aRep;
+    }
+    
+   /**
+     * @brief Fonction qui permet de récuperer la définitio, des datapoint
+     * 
+     * @param $ProductKey   Type de produit
+     * 
+     * @return Un tableau associatif ou false en cas d'erreur
+     */
+//class HttpGizwits
+    public static function ListerDataPoint( $ProductKey ) {
+        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
+        $retour = self::GetProduitInfo( $ProductKey ) ;
+        
+        if( $retour === false){
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': GetProduitInfo KO');
+            return false ;
+        }
+      
+      	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$retour['name'] ) ;
+      	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.substr( json_encode($retour) , 0 , 250) ) ;
+        
+        if( $retour['entities'][0]['attrs'] ){
+			$return = '[' ;
+          	foreach( $retour['entities'][0]['attrs'] as $attr ){
+                //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$attr['display_name'] );
+              
+              	if( $return != '[' )
+                  	$return .= ',' ;
+              	$return .= ' "'.$attr['display_name'].'"' ;
+            } // foreach
+          	$return .= ']' ;
+        } // if( $retour['entities']['attrs']
+      	else
+          log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': $retour[entities][attrs] NON TROUVE' );
+      
+      log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$return );
     }
   
     /**

@@ -70,7 +70,7 @@ class Synchro {
         $aSearchDid = [] ; //Va stocker les DID trouvé (pour vérifier ceux qui ont disparus)
         foreach ($aDevices['devices'] as $DeviceNum => $aDevice) {
             $aSearchDid[] = $aDevice['did'] ;
-            $eqLogic = eqLogic::byLogicalId( $aDevice['did'] , 'heatzy', false);
+            /*$eqLogic = eqLogic::byLogicalId( $aDevice['did'] , 'heatzy', false);
             if (! is_object($eqLogic)) {   /// Creation des dids inexistants
                 $eqLogic = new heatzy();
                 $eqLogic->setIsVisible(1);
@@ -119,6 +119,11 @@ class Synchro {
             
             if(isset($aDevice['mcu_hard_version']))
                 $eqLogic->setConfiguration('mcu_hard_version',$aDevice['mcu_hard_version']);
+             
+            if(isset($aDevice['passcode']))
+                $eqLogic->setConfiguration('passcode',$aDevice['passcode']);         
+          
+          
             
             //if(isset($aDevice['gw_did']))
             //    $eqLogic->setConfiguration('gw_did',$aDevice['gw_did']);
@@ -142,7 +147,13 @@ class Synchro {
                 $eqLogic->setStatus('timeout','1');
             }
             
-            $eqLogic->InitCmds()  ;
+            $eqLogic->InitCmds()  ;*/
+            
+            $retour = heatzy::Create_eqLogic( $aDevice ) ;
+            
+            $eqLogic = $retour['eqLogic'] ;
+            $return['new']    +=  $retour['new'] ;
+            $return['update'] +=  $retour['update'] ;
             
             // mise à jour du did
             if ($eqLogic->getIsEnable() == 1 && $eqLogic->getStatus('timeout') == 0 ) {

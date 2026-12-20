@@ -25,9 +25,15 @@ if( $s != 1 )
 	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
 
 /* xxxxxxxxxxx bodbod */
+$s = require_once('heatzyLocalGizwits.class.php');
+if( $s != 1 ) 
+	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
+
+/* xxxxxxxxxxx bodbod */
 $s = require_once('heatzySynchro.class.php');
 if( $s != 1 ) 
 	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
+
 
 /**
  * 
@@ -35,14 +41,252 @@ if( $s != 1 )
  *
  */
 class heatzy extends eqLogic {
+    /*
+         public static function Affiche_trame( $trame , $tab = false ) {
+       
+       $chrs = [];
+       for ($i = 0; $i<strlen($trame); $i++)    {
+         $chrs[] = ord($trame[$i]);
+         //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$i.'='.ord($trame[$i]) );
+       }
+       if( $tab )
+         log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : taille='.strlen($trame).' - '.var_export( $chrs , true) );
+       else
+       	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : taille='.strlen($trame).' - '.bin2hex( $trame ) );
+       
+     }
+  
+  public static function send($s, $hex) { fwrite($s, hex2bin($hex)); return bin2hex(fread($s, 512)); }
+//$read = '000000030400009002';
+  
+  public static function frame($cmd, $payload = '') {
+    $body = "\x00" . pack('n', $cmd) . $payload;      // flag + cmd + payload
+    return "\x00\x00\x00\x03" . chr(strlen($body)) . $body;
+}
+  
+  // Fonction de remplacement du mode
+	public static function remplacerMode(string $statut, int $valeur): string {
+    $statut[0] = chr(((ord($statut[0]) & ~0x07) | $valeur) & 0xFF);
+    return $statut;
+}*/
+  
+  
+   public static function test() {
+     
+     //HttpGizwits::ListerDataPoint('b9a67b6ce24b437d9794103fd317e627') ;
+     //return ;
+		//LocalGizwits::Cherche() ;
+     $message = LocalGizwits::getConsignes('noax33KdpDsRGMJHNnvnhV') ;
+     $json = '[ "mode", "p1_data1", "p1_data2", "p1_data3", "p1_data4", "p1_data5", "p1_data6", "p1_data7", "p1_data8", "p1_data9", "p1_data10", "p1_data11", "p1_data12", "p2_data1", "p2_data2", "p2_data3", "p2_data4", "p2_data5", "p2_data6", "p2_data7", "p2_data8", "p2_data9", "p2_data10", "p2_data11", "p2_data12", "p3_data1", "p3_data2", "p3_data3", "p3_data4", "p3_data5", "p3_data6", "p3_data7", "p3_data8", "p3_data9", "p3_data10", "p3_data11", "p3_data12", "p4_data1", "p4_data2", "p4_data3", "p4_data4", "p4_data5", "p4_data6", "p4_data7", "p4_data8", "p4_data9", "p4_data10", "p4_data11", "p4_data12", "p5_data1", "p5_data2", "p5_data3", "p5_data4", "p5_data5", "p5_data6", "p5_data7", "p5_data8", "p5_data9", "p5_data10", "p5_data11", "p5_data12", "p6_data1", "p6_data2", "p6_data3", "p6_data4", "p6_data5", "p6_data6", "p6_data7", "p6_data8", "p6_data9", "p6_data10", "p6_data11", "p6_data12", "p7_data1", "p7_data2", "p7_data3", "p7_data4", "p7_data5", "p7_data6", "p7_data7", "p7_data8", "p7_data9", "p7_data10", "p7_data11", "p7_data12", "derog_mode", "derog_time", "lock_switch", "time_week", "time_hour", "time_min", "timer_switch", "boost_switch", "boost_time", "data1", "data2"]' ;
+     //LocalGizwits::setConsignes('noax33KdpDsRGMJHNnvnhV' , 1) ;
+     
+     $tab_json = json_decode( $json, true) ;
+     //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_json , true) );
+     
+     $tab_mess = array_values(unpack('C*', $message)) ;
+     //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_mess , true) );
+     
+     $tab = array_combine($tab_json, $tab_mess) ;
+       log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab , true) );
+     
+     return ;
+
+     
+             // Usage: php heatzy_lan.php <IP> <PASSCODE> <ACTION>
+        // Actions : confort, eco, horsgel, arret, status
+	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : test..' );
+     
+	//noax33KdpDsRGMJHNnvnhV-192.168.3.211-2cf432536348-4.1.2
+        $ip = '192.168.3.211';
+        $passcode = 'TBSYRGXOLI' ;
+        $action = 'horsgel';
+        $port = 12416;
+     
+     $mask = '01' . str_repeat('00', 11);   // bit 0 du premier octet
+	$frame = hex2bin('00000003' . '11' . '00' . '0090' . '00' . $mask . '00');
+
+        // Trames Gizwits LAN (Heatzy Pilote)
+        $frames = [
+            'confort'  => hex2bin('0000000309000093000000010100'),
+            'eco'      => hex2bin('0000000309000093000000010101'),
+            //'horsgel'  => hex2bin('0000000309000093000000010103'),
+          	//'horsgel'  => hex2bin('000000030C0000900000000101000101'),
+          	//'horsgel'  => hex2bin('00000003' . '09' . '00' . '0090' . '01' . '01' . '02'),
+          	'horsgel'  => $frame ,
+            'arret'    => hex2bin('0000000309000093000000010103'),
+            'status'   => hex2bin('000000030400009002'), // Requête lecture d'état (0x0090)
+        ];
+
+        if (!isset($frames[$action])) {
+            exit("Action invalide\n");
+        }
+
+        // Ouverture de la connexion TCP locale
+        $socket = @fsockopen($ip, $port, $errno, $errstr, 3);
+        if (!$socket) {
+            exit("Erreur connexion ($errno): $errstr\n");
+        }
+     	else
+          log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Connexion etablie' );
+
+        stream_set_timeout($socket, 2);
+     
+     	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : stream_set_timeout..' );
+     
+
+        // 1. Authentification locale avec le passcode (commande 0x0008)
+        $passLen = strlen($passcode);
+        $pktLen = 5 + $passLen; // flag(1) + cmd(2) + lenPass(2) + pass
+        $loginPacket = hex2bin('00000003') . chr($pktLen) . hex2bin('000008') . pack('n', $passLen) . $passcode;
+		self::Affiche_trame( $loginPacket ) ;    
+        log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $loginPacket'.bin2hex($loginPacket) );
+        
+        fwrite($socket, $loginPacket);
+        $loginAck = fread($socket, 64);
+
+        // Vérification du succès du login (0x0009 avec octet de statut = 0x00)
+          /*  Retour login : 00 00 00 03 04 00 00 09 [STATUS]
+          • 00 00 00 03 : En-tête fixe du protocole (version).
+          • 04 : Longueur des octets restants de la trame (4 octets).
+          • 00 : Flag (toujours 00).
+          • 00 09 : Code de commande (User login response).
+          • [STATUS] : Code de retour de la connexion :
+              • 00 : Authentification réussie (le client est connecté et peut envoyer des commandes 0x90 / 0x93 ou des pings 0x15).
+              • 01 (ou toute valeur ≠ 00) : Échec du login (passcode invalide ou expiré).*/
+        if (strlen($loginAck) != 9 || substr( $loginAck , 0 , 8 )  != hex2bin('0000000304000009') || ord($loginAck[8]) !== 0x00) {
+            fclose($socket);
+          	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Echec authentification passcode ('.$passcode.')'.bin2hex($loginAck) );
+            //exit("Echec authentification passcode\n");          
+        }
+     	else
+       		log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Authentification OK - $loginAck:'.bin2hex($loginAck).' ($passcode='.$passcode.')' );
+
+
+        usleep(100000); // Pause 100ms (100000)
+     
+     
+     $retour = self::send( $socket, '000000030400009002') ;
+     log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' :'.$retour );
+     
+        	fwrite($socket, hex2bin('000000030400009002') );
+  			usleep(200000);
+           $resp = fread($socket, 256);
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ('.ord($resp[9]).') : '.strlen($resp).'-'.bin2hex($resp) );  
+     self::Affiche_trame( $resp , true ) ; 
+     $retour2 = substr( $resp , 9 , 96 ) ;
+     self::Affiche_trame( $retour2 , true ) ; 
+     
+     $retour3 = substr_replace($retour2, hex2bin( '01' ), 0, 1);
+     self::Affiche_trame( $retour3 , true ) ; 
+     
+     $retour3 = self::remplacerMode( $retour2 , 1 ) ;
+     self::Affiche_trame( $retour3 , true ) ; 
+     
+     
+     /*
+     00 00 00 03 74              en-tête + longueur (116)
+00 00 93                    cmd 0x0093
+00 00 00 02                 sn
+01                          P0_WRITE
+00 00 00 00 00 00 00 00 00 00 00 01      flags (12 octets)
+     */
+     
+     log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : ENVOI '.'00000003740000930000000201000000000000000000000001'.bin2hex($retour3) );  
+     fwrite($socket, hex2bin('00000003740000930000000201000000000000000000000001').$retour3 );
+     $ret = fread($socket, 512);
+     
+     log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ORDRE ('.bin2hex($ret) );  
+     
+     fclose($socket);
+     return ;
+     
+     
+foreach (['00','01','02','03'] as $val) {
+    //usleep(500000);
+  $mask = '01' . str_repeat('00', 4);
+    
+  //self::Affiche_trame( '00000003'.'11'.'00'.'0090'.'01'.$mask.$val , true ) ;    
+  //echo "write $val : " . send($s, '00000003'.'11'.'00'.'0090'.'01'.$mask.$val) . "\n";
+  	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' :'."write  ".'00000003'.'11'.'00'.'0093'.'01'.$mask.$val." : " . self::send($socket, '00000003'.'11'.'00'.'0090'.'01'.$mask.$val) );
+
+  
+  
+  	/*	fwrite($socket, self::frame(0x0093, pack('N', $sn++) . "\x01" . '01') );  
+  		$resp = fread($socket, 128);
+  		usleep(100000);
+  		log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ('.ord($resp[9]).'):'.bin2hex($resp) );  */
+  
+  
+  usleep(100000);
+  
+          // 2. Envoi de la commande ou demande de statut
+     	//log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : fwrite($socket, $frames[$action])... ('.bin2hex($frames[$action]).')' );
+        	fwrite($socket, hex2bin('000000030400009002') );
+  			usleep(200000);
+           $resp = fread($socket, 128);
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ('.ord($resp[9]).'):'.bin2hex($resp) );  
+           $modes = [0 => 'Confort', 1 => 'Eco', 2 => 'Hors-gel', 3 => 'Arret'];  
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' MODE = : '.$modes[ord($resp[9])] ?? "Inconnu ($modeByte)" );
+  
+} //for
+     
+     
+     log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' SORTIE DE BOUCLE' );
+     
+     
+     
+     
+     
+
+        // 2. Envoi de la commande ou demande de statut
+     	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : fwrite($socket, $frames[$action])... ('.bin2hex($frames[$action]).')' );
+        fwrite($socket, $frames[$action]);
+
+         // Si demande de statut, lecture de la réponse (0x0091)
+         if ($action === 'status') {
+           $resp = fread($socket, 128);
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $resp:'.$resp );
+           if (strlen($resp) >= 14) {
+             log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : strlen($resp) >= 14' );
+             // L'octet d'état du mode se trouve généralement à la fin de la trame d'état
+
+             self::Affiche_trame( $resp , false ) ;
+
+
+           $modeByte = ord(substr($resp, -1));
+           $modes = [0 => 'Confort', 1 => 'Eco', 2 => 'Hors-gel', 3 => 'Arret'];
+           //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$modes[$modeByte] ?? "Inconnu ($modeByte)" );
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$modes[ord($resp[9])] ?? "Inconnu ($modeByte)" );
+           //echo $modes[$modeByte] ?? "Inconnu ($modeByte)";
+         }
+         else
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : strlen($resp) < 14' );
+       }
+      else{
+           $resp = fread($socket, 128);
+           log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $resp:'.bin2hex($resp) );
+        log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $action='.$action );
+      }
+
+      fclose($socket);
+
+   }
+    
+    
+    
+    
+    
+    
+    
+    
     /*     * *************************Attributs****************************** */
-  //  public static $_widgetPossibility = array('custom' => true, 'custom::layout' => false);
+    //  public static $_widgetPossibility = array('custom' => true, 'custom::layout' => false);
     
     public static $_widgetPossibility = array('custom' => array(
       'visibility' => true,
       'displayName' => array('dashboard' => true, 'view' => true),
       'optionalParameters' => true,
-));
+    ));
   
     /**
      * @var $_HeatzyMode Différent mode de fonctionnement du module heatzy
@@ -389,7 +633,7 @@ class heatzy extends eqLogic {
         }
         else if( in_array( $aDevice['attr']['mode'] , array('u505cu6b62', 'u8212u9002', 'u7ecfu6d4e', 'u89e3u51bb') ) ) {
             /// Premiere version du module pilote (TEST)          
-          	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Premiere version du module pilote (V1) '.$aDevice['attr']['mode'] );
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Premiere version du module pilote (V1) '.$aDevice['attr']['mode'] );
           
             if( $aDevice['attr']['mode'] == 'u8212u9002') {  /// Confort
                 $KeyMode = 'Confort';
@@ -660,6 +904,126 @@ class heatzy extends eqLogic {
     }
 
     /**
+     * @brief Fonction qui permet de créer les équipements
+     * 
+     * @param tableau infos
+     */
+//class heatzy extends eqLogic
+    public static function Create_eqLogic( $aDevice ) {
+        
+        if( !isset($aDevice['did']) ){
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': did non trouvé' );
+            return false ;
+        }
+        
+        $eqLogic = eqLogic::byLogicalId( $aDevice['did'] , 'heatzy', false);
+        if (! is_object($eqLogic)) {   /// Creation des dids inexistants
+            $eqLogic = new heatzy();
+            $eqLogic->setIsVisible(1);
+            $eqLogic->setCategory('heating', 1);
+            $eqLogic->setDisplay('width', '240px');
+            $eqLogic->setDisplay('height', '300px');
+            
+            $eqLogic->setConfiguration('TypeTemplate', '0');
+            
+            $return['new']++ ;
+        }
+        else
+            $return['update']++ ;
+        
+        $eqLogic->setEqType_name('heatzy');
+        $eqLogic->setLogicalId($aDevice['did']);
+
+        if($aDevice['is_disabled'] === 'false')
+            $eqLogic->setIsEnable(0);
+        else
+            $eqLogic->setIsEnable(1);
+        
+        if (empty($aDevice['dev_alias'])){
+            if( $eqLogic->getName() == null && isset($aDevice['local_alias']) )
+                $eqLogic->setName(strtoupper($aDevice['local_alias']));
+            else
+                $eqLogic->setName(strtoupper($aDevice['mac']));
+        }
+        else
+            $eqLogic->setName($aDevice['dev_alias']);
+        
+        if(isset($aDevice['mac']))
+            $eqLogic->setConfiguration('mac',implode(':',str_split($aDevice['mac'], 2)));
+        
+        if(isset($aDevice['ip']))
+            $eqLogic->setConfiguration('ip',$aDevice['ip']);
+        
+        if(isset($aDevice['date_ip']))
+            $eqLogic->setConfiguration('date_ip',$aDevice['date_ip']);
+        
+        if(isset($aDevice['passcode']))
+            $eqLogic->setConfiguration('passcode',$aDevice['passcode']);
+        
+        if(isset($aDevice['product_name']))
+            $eqLogic->setConfiguration('product_name',$aDevice['product_name']);
+        else{
+            $tab_Devices = Synchro::LireJSON( '_Devices' ) ;
+            if( $tab_Devices !== false)
+                if( isset( $tab_Devices[ $aDevice['product_key'] ] ) )
+                    $eqLogic->setConfiguration('product_name', $tab_Devices[ $aDevice['product_key'] ]['product_name'] );
+        }
+
+        if(isset($aDevice['product_key']))
+            $eqLogic->setConfiguration('product_key',$aDevice['product_key']);
+
+        if(isset($aDevice['wifi_soft_version']))
+            $eqLogic->setConfiguration('wifi_soft_version',$aDevice['wifi_soft_version']);
+        
+        if(isset($aDevice['wifi_hard_version']))
+            $eqLogic->setConfiguration('wifi_hard_version',$aDevice['wifi_hard_version']);
+        
+        if(isset($aDevice['mcu_soft_version']))
+            $eqLogic->setConfiguration('mcu_soft_version',$aDevice['mcu_soft_version']);
+        
+        if(isset($aDevice['mcu_hard_version']))
+            $eqLogic->setConfiguration('mcu_hard_version',$aDevice['mcu_hard_version']);
+        
+        if(isset($aDevice['GAgent_version']))
+            $eqLogic->setConfiguration('GAgent_version',$aDevice['GAgent_version']);
+        
+        //if(isset($aDevice['gw_did']))
+        //    $eqLogic->setConfiguration('gw_did',$aDevice['gw_did']);
+        
+        //if(isset($aDevice['type']))
+        //    $eqLogic->setConfiguration('type',$aDevice['type']);
+    
+        /// Si connecté ou pas
+        if( $aDevice['is_online'] == 'true')
+            $eqLogic->checkAndUpdateCmd('IsOnLine', 1 );
+        else
+            $eqLogic->checkAndUpdateCmd('IsOnLine', 0 );
+        
+        /// Si connecté ou pas (local / lan)
+        if( $aDevice['is_online_local'] == 'true')
+            $eqLogic->checkAndUpdateCmd('IsOnLine_Local', 1 );
+        else
+            $eqLogic->checkAndUpdateCmd('IsOnLine_Local', 0 );
+      
+        $eqLogic->save();
+      
+          // A mettre après le save (car le save met le statut à 0)
+        if( $aDevice['is_online'] == 'true' ){
+            $eqLogic->setStatus('timeout','0');
+        }
+        else{
+            $eqLogic->setStatus('timeout','1');
+        }
+        
+        $eqLogic->InitCmds()  ;
+        
+        $return['eqLogic'] = $eqLogic ;
+        
+        return $return ;
+    }
+
+
+    /**
      * @brief Fonction qui permet de créer les commandes en fonction du retour de l'API
      * 
      * @param tableau retour API
@@ -677,7 +1041,7 @@ class heatzy extends eqLogic {
 
         // Si le product_key n'est pas danqs le JSON, on cherche par nom (a defaut, on considère le product_key xxxxx par défaut)
         if( $tab_Devices[$product_key]['cmds'] === null){
-        $product_name = $this->getConfiguration('product_name' , '') ;
+            $product_name = $this->getConfiguration('product_name' , '') ;
             $product_key = 'xxxxxx' ;
             foreach ($tab_Devices as $key => $cmd) {
                 if( $cmd['product_name']  == $product_name ){
@@ -1095,7 +1459,7 @@ class heatzy extends eqLogic {
     public static function cronDaily() {
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': cronDaily' );
         
-        $aujourdhui =  strtotime( date(  "Y-m-d H:i:s" ) ) ;
+        $aujourdhui =  strtotime( date( "Y-m-d H:i:s" ) ) ;
         $cible = strtotime( "2025-07-01 00:00:00" ) ;         
         if( $aujourdhui > $cible && (date('w', $aujourdhui )) == '0' ){//0=dimanche
          
@@ -1181,7 +1545,7 @@ class heatzy extends eqLogic {
      */
 //class heatzy extends eqLogic
     public function preUpdate() {
-        
+        /*
         if ( $this->getConfiguration('dev_alias', '') != $this->getName() ) {
                     
             $aRes = HttpGizwits::SetBindingInformation($this->getLogicalId(), $this->getName());
@@ -1189,7 +1553,7 @@ class heatzy extends eqLogic {
                 log::add('heatzy', 'error',  'Impossible de se connecter à:'.HttpGizwits::$UrlGizwits);
             else                
                 $this->setConfiguration('dev_alias', $this->getName());    
-            }
+        }*/
         
     }
 

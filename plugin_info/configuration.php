@@ -109,6 +109,16 @@ if (!isConnect()) {
                 </select>
             </div>
         </div>
+ 
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{TEST}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{TEST}}"></i></sup></label>
+            <div class="col-lg-2">
+                <a class="btn btn-info bt_test"><i id='test' class="fa fa-refresh"></i>
+                TEST<span id="test"></span>
+                </a>
+            </div>
+        </div>
+              
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Synchroniser}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Récupère les modules présents sur le compte Heatzy et créer les commandes associées}}"></i></sup></label>
             <div class="col-lg-2">
@@ -117,6 +127,7 @@ if (!isConnect()) {
                 </a>
             </div>
         </div>
+              
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Création des commandes}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Création des commandes par reconnaissance et apprentissage. Attention, cela peut prendre plusieurs minutes !!!}}"></i></sup></label>
             <div class="col-lg-2">
@@ -125,6 +136,7 @@ if (!isConnect()) {
                 </a>
             </div>
         </div>
+              
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Réinitialiser l'ordre des commandes}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Réinitialiser l'ordre des commandes}}"></i></sup></label>
             <div class="col-lg-2">
@@ -133,6 +145,7 @@ if (!isConnect()) {
                 </a>
             </div>
         </div>
+        
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Réinitialiser le nom des commandes}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Réinitialiser le nom des commandes}}"></i></sup></label>
             <div class="col-lg-2">
@@ -141,10 +154,54 @@ if (!isConnect()) {
                 </a>
             </div>
         </div>
+        
     </fieldset>
 </form>
 
 <script>
+
+$('.bt_test').on('click',function(){
+    //$('#div_alert').showAlert({message: 'Synchronisation en cours...', level: 'info'});
+    $.fn.showAlert({message: 'Synchronisation en cours...', level: 'info'});
+
+    $('#test').addClass('fa-spin');
+
+    $.ajax({// fonction permettant de faire de l'ajax
+        type: "POST", // méthode de transmission des données au fichier php
+        url: "plugins/heatzy/core/ajax/heatzy.ajax.php", // url du fichier php
+        data: {
+            action: "test",
+        },
+        dataType: 'json',
+        global: false,
+        error: function (request, status, error) {
+            handleAjaxError(request, status, error);
+        },
+        success: function (data) { // si l'appel a bien fonctionné
+            if (data.state != 'ok') {
+                //$('#div_alert').showAlert({message: data.result, level: 'danger'});
+                $.fn.showAlert({message: data.result, level: 'danger'});
+                return;
+            }
+          
+            $('#test').empty();
+            if( typeof data.result === 'object' ){
+                ResultMessage = 'Apprentisssage : ' + data.result['new'] + ' module(s) créé(s) + ' + data.result['update'] + ' module(s) actualisé(s) + ' + data.result['delete'] + ' module(s) désactivé(s)' ;
+                //$('#div_alert').showAlert({message: ResultMessage, level: 'info'});
+                $.fn.showAlert({message: ResultMessage, level: 'info'});
+                $('#test').append(' : ' + ResultMessage );
+            }
+            else{
+                //$('#div_alert').showAlert({message: 'Synchronisation de ' + data.result + ' module(s)', level: 'info'});
+                $.fn.showAlert({message: 'Synchronisation de ' + data.result + ' module(s)', level: 'info'});
+                $('#test').append(' : ' + data.result + ' module(s)');
+            }
+        }
+    });
+
+    $('#syncheatzy').removeClass('fa-spin');
+});
+
 
 $('.bt_syncheatzy').on('click',function(){
     //$('#div_alert').showAlert({message: 'Synchronisation en cours...', level: 'info'});
