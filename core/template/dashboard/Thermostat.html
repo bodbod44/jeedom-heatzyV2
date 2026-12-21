@@ -140,6 +140,12 @@
     var svg = $w.find('svg.hz2-gauge')[0];
     var CX = 100, CY = 100, R = 78, A0 = -120, A1 = 120;
 
+    /* Le script est ré-exécuté à chaque rafraîchissement du widget, alors que
+       l'élément .eqLogic peut être conservé : on retire d'abord tous les
+       handlers posés par une exécution précédente (namespace .hz2). */
+    $w.off('.hz2');
+    $w.find('*').off('.hz2');
+
     var IDS = {
       'Off': '#Off_id#', 'Confort': '#Confort_id#', 'Confort-2': '#Confort-2_id#',
       'Confort-1': '#Confort-1_id#', 'Eco': '#Eco_id#', 'Hors Gel': '#HorsGel_id#'
@@ -151,11 +157,22 @@
     function isOn(v) { return v === true || v === 1 || v === '1' || String(v).toLowerCase() === 'true'; }
     function norm(s) { return String(s).replace(/\s+/g, '').toLowerCase(); }
     function raw(o) { return (o.value !== undefined && o.value !== '') ? o.value : o.display_value; }
-    function exec(id, opts) { if (ok(id)) { jeedom.cmd.execute($.extend({ id: id }, opts || {})); } }
     function reg(id, fn) { if (ok(id)) { jeedom.cmd.update[id] = fn; } }
     function setTip($e, html) {
       $e.attr('title', html);
       try { $e.tooltipster('content', html); } catch (e) {}
+    }
+
+    /* Anti-doublon : une même commande avec la même valeur n'est pas
+       renvoyée dans un délai de 400 ms (dernier filet de sécurité). */
+    var lastExec = {};
+    function exec(id, opts) {
+      if (!ok(id)) { return; }
+      var key = id + '|' + JSON.stringify(opts || {});
+      var now = Date.now();
+      if (lastExec[key] && now - lastExec[key] < 400) { return; }
+      lastExec[key] = now;
+      jeedom.cmd.execute($.extend({ id: id }, opts || {}));
     }
 
     var S = {
@@ -260,14 +277,16 @@
       return p.matrixTransform(svg.getScreenCTM().inverse());
     }
     function bindHandle(sel, which) {
-      var el = $w.find(sel)[0];
-      el.addEventListener('pointerdown', function (ev) {
+      var $el = $w.find(sel), el = $el[0];
+      $el.on('pointerdown.hz2', function (jev) {
+        var ev = jev.originalEvent || jev;
         drag = which;
         try { el.setPointerCapture(ev.pointerId); } catch (e) {}
-        ev.preventDefault(); ev.stopPropagation();
+        jev.preventDefault(); jev.stopPropagation();
       });
-      el.addEventListener('pointermove', function (ev) {
+      $el.on('pointermove.hz2', function (jev) {
         if (drag !== which) { return; }
+        var ev = jev.originalEvent || jev;
         var p = svgPoint(ev);
         var a = Math.atan2(p.x - CX, CY - p.y) * 180 / Math.PI;
         if (a > A1) { a = A1; }
@@ -285,44 +304,43 @@
         else { exec('#cft_temp_consigne_id#', { value: { slider: S.cft } }); }
         renderGauge();
       };
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
+      $el.on('pointerup.hz2 pointercancel.hz2', end);
     }
     bindHandle('.hz2-h-eco', 'eco');
     bindHandle('.hz2-h-cft', 'cft');
 
     /* ---------- actions ---------- */
-    $w.find('.refresh').off('click.hz2').on('click.hz2', function () { exec('#refresh_id#'); });
+    $w.find('.refresh').on('click.hz2', function () { exec('#refresh_id#'); });
 
-    $w.on('click', '.hz2-mode', function () {
+    $w.find('.hz2-mode').on('click.hz2', function () {
       var m = $(this).attr('data-mode');
       setActive(m);
       exec(IDS[m]);
     });
 
-    $w.find('.hz2-sw-prog').on('change', function () { exec(this.checked ? '#ProgOn_id#' : '#ProgOff_id#'); });
-    $w.find('.hz2-sw-lock').on('change', function () { exec(this.checked ? '#LockOn_id#' : '#LockOff_id#'); });
-    $w.find('.hz2-sw-win').on('change', function () { exec(this.checked ? '#WindowSwitchOn_id#' : '#WindowSwitchOff_id#'); });
+    $w.find('.hz2-sw-prog').on('change.hz2', function () { exec(this.checked ? '#ProgOn_id#' : '#ProgOff_id#'); });
+    $w.find('.hz2-sw-lock').on('change.hz2', function () { exec(this.checked ? '#LockOn_id#' : '#LockOff_id#'); });
+    $w.find('.hz2-sw-win').on('change.hz2', function () { exec(this.checked ? '#WindowSwitchOn_id#' : '#WindowSwitchOff_id#'); });
 
-    $w.find('.hz2-derog-off').on('click', function () { exec('#derog_off_id#'); });
-    $w.find('.hz2-derog-presence').on('click', function () { exec('#derog_presence_id#'); });
+    $w.find('.hz2-derog-off').on('click.hz2', function () { exec('#derog_off_id#'); });
+    $w.find('.hz2-derog-presence').on('click.hz2', function () { exec('#derog_presence_id#'); });
 
-    $w.find('.hz2-sl-days').on('input', function () {
+    $w.find('.hz2-sl-days').on('input.hz2', function () {
       $w.find('.hz2-sl-days-v').text(this.value + ' j');
-    }).on('change', function () {
+    }).on('change.hz2', function () {
       S.days = parseInt(this.value, 10) || 0;
       exec('#derog_vacances_id#', { value: { slider: S.days } });
       renderDerog();
     });
-    $w.find('.hz2-sl-mins').on('input', function () {
+    $w.find('.hz2-sl-mins').on('input.hz2', function () {
       $w.find('.hz2-sl-mins-v').text(this.value + ' min');
-    }).on('change', function () {
+    }).on('change.hz2', function () {
       S.mins = parseInt(this.value, 10) || 0;
       exec('#derog_boost_id#', { value: { slider: S.mins } });
       renderDerog();
     });
 
-    /* ---------- mises à jour Jeedom ---------- */
+    /* ---------- mises à jour Jeedom (une seule fonction par commande, remplacée à chaque exécution) ---------- */
     reg('#cur_temp_id#', function (o) {
       if (drag) { return; }
       S.cur = num(raw(o), S.cur);
