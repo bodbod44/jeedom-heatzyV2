@@ -1,5 +1,9 @@
+# 21/12/2026 (beta)
+- Correction du template "thermostat" pour éviter les actions répétées (un clic pouvait provoquait plusieurs appels à jeedom
+
 # 13/12/2026 (beta)
 - Ajout d'un nouveau template (uniquement pour le pilote_pro)
+  - Template developpé par claude (pour le fun :-)
 - Récupération du cur_mode (non activé)
 - Refactoring pour que le token ne soit utilisé que dans la classe API
 - Amélioration de la prise en charge du radiateur BLOOM (cur_temp, cft_temp, eco_temp) - Je cherche un testeur pour le bloom
