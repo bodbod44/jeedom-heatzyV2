@@ -1,0 +1,15 @@
+J'ai un demon jeedom qui marche bien pour envoyer et recevoir des ordres Heatzy au travers des serveurs Gizwits (https://raw.githubusercontent.com/bodbod44/jeedom-heatzyV2/refs/heads/local_claude/resources/heatzyd/heatzyd.py)
+
+Je souhaite modifier le demaon pour :
+ - Avoir un module python qui gère les allers retours avec jeedom
+   - Ce module devra communiquer avec les 2 suivants :
+     - Avoir un module python qui gere la connexions avec Gizwits comme le demon actuel
+     - Avoir un module python qui ger le connexions UDP 12414 et TCP 12416 avec les modules en local
+	 
+
+Jeedom devra fournir la liste des modules avec leur caractèristiques (did, product_key, ip, passcode, mode de connexion local ou cloud)
+Le demon devra maintenir une connexion cloud Gizwits (websocket) pour les listes des modules concernées 
+Le demon devra maintenir une connexion local (tcp 12416) avec chacuns des modules pour les listes des modules concernées par la gestion local
+ 
+Toutes les heures, jeedom enverra une liste actualisée des modules avec leurs caractéristiques
+Le demon devra alors modifier les connexions cloud et local pour ajuster (supprimer ou ajouter) les connexions.
