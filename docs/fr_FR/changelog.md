@@ -1,3 +1,11 @@
+# 20/12/2026 (dev)
+- Ajout de la découverte des appareils locaux
+- Authentification locale
+- Demande du passcode local
+- Récdupération des états
+- Envoi des ordres de consigne
+- Récupération des Datapoint
+
 # 13/12/2026 (beta)
 - Ajout d'un nouveau template (uniquement pour le pilote_pro)
 - Récupération du cur_mode (non activé)

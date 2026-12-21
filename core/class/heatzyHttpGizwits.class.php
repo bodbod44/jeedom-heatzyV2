@@ -171,24 +171,67 @@ class HttpGizwits {
             return false ;
         }
       
-      	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$retour['name'] ) ;
-      	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.substr( json_encode($retour) , 0 , 250) ) ;
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$retour['name'] ) ;
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.substr( json_encode($retour) , 0 , 250) ) ;
         
         if( $retour['entities'][0]['attrs'] ){
-			$return = '[' ;
-          	foreach( $retour['entities'][0]['attrs'] as $attr ){
+            $return = '[' ;
+            foreach( $retour['entities'][0]['attrs'] as $attr ){
                 //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$attr['display_name'] );
               
-              	if( $return != '[' )
-                  	$return .= ',' ;
-              	$return .= ' "'.$attr['display_name'].'"' ;
+                if( $return != '[' )
+                    $return .= ',' ;
+                $return .= ' "'.$attr['display_name'].'"' ;
             } // foreach
-          	$return .= ']' ;
+            $return .= ']' ;
         } // if( $retour['entities']['attrs']
-      	else
+        else
           log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': $retour[entities][attrs] NON TROUVE' );
       
-      log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$return );
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$return );
+      
+        return $return ;
+    }
+    
+   /**
+     * @brief Fonction qui permet de récuperer la définitio, des datapoint
+     * 
+     * @param $ProductKey   Type de produit
+     * 
+     * @return Un tableau associatif ou false en cas d'erreur
+     */
+//class HttpGizwits
+    public static function ListerWriteFileDataPoint( $full = false) {
+        
+        $tab_Devices = Synchro::LireJSON( '_Devices' ) ;
+        if( $tab_Devices === false){
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') Lecture json KO' ) ;
+            return false ;
+        }
+     
+        $return = '{'."\n" ;
+        foreach ($tab_Devices as $key => $cmd) {
+            if( $return == '{'."\n" ) $return .= ' ' ; else $return .= ','  ;
+            
+            if($full)
+                $json = json_encode(HttpGizwits::GetProduitInfo($key)) ;
+            else
+                $json = HttpGizwits::ListerDataPoint($key) ;
+            
+            $return .= '"'.$key.'" : '.$json."\n" ;
+            //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$return );
+            usleep(50000); // 50ms
+        }
+        $return .= '}' ;
+         
+        //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$return );
+        
+        if($full)
+            file_put_contents(__DIR__.'/_Devices_DataPointFull.json', $return);
+        else
+            file_put_contents(__DIR__.'/_Devices_DataPoint.json', $return);
+        
+        return $return ;
     }
   
     /**
