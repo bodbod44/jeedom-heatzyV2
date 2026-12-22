@@ -73,44 +73,9 @@ class heatzy extends eqLogic {
   
    public static function test() {
      
-     HttpGizwits::ListerWriteFileDataPoint( true ) ;
-     return ;
-     
-     
-     
-        $tab_Devices = Synchro::LireJSON( '_Devices' ) ;
-        if( $tab_Devices === false){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') Lecture json KO' ) ;
-            return false ;
-        }
-     
-     $listeDP = '{'."\n" ;
-     foreach ($tab_Devices as $key => $cmd) {
-       if( $listeDP == '{'."\n" ) $listeDP .= ' ' ; else $listeDP .= ','  ;
-       $listeDP .= '"'.$key.'" : '.HttpGizwits::ListerDataPoint($key)."\n" ;
-       //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$listeDP );
-     }
-     $listeDP .= '}' ;
-     
-     log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$listeDP );
-
-
-     
-     //HttpGizwits::ListerDataPoint('b9a67b6ce24b437d9794103fd317e627') ;
-     return ;
 		//LocalGizwits::Cherche() ;
      $message = LocalGizwits::getConsignes('noax33KdpDsRGMJHNnvnhV') ;
-     $json = '[ "mode", "p1_data1", "p1_data2", "p1_data3", "p1_data4", "p1_data5", "p1_data6", "p1_data7", "p1_data8", "p1_data9", "p1_data10", "p1_data11", "p1_data12", "p2_data1", "p2_data2", "p2_data3", "p2_data4", "p2_data5", "p2_data6", "p2_data7", "p2_data8", "p2_data9", "p2_data10", "p2_data11", "p2_data12", "p3_data1", "p3_data2", "p3_data3", "p3_data4", "p3_data5", "p3_data6", "p3_data7", "p3_data8", "p3_data9", "p3_data10", "p3_data11", "p3_data12", "p4_data1", "p4_data2", "p4_data3", "p4_data4", "p4_data5", "p4_data6", "p4_data7", "p4_data8", "p4_data9", "p4_data10", "p4_data11", "p4_data12", "p5_data1", "p5_data2", "p5_data3", "p5_data4", "p5_data5", "p5_data6", "p5_data7", "p5_data8", "p5_data9", "p5_data10", "p5_data11", "p5_data12", "p6_data1", "p6_data2", "p6_data3", "p6_data4", "p6_data5", "p6_data6", "p6_data7", "p6_data8", "p6_data9", "p6_data10", "p6_data11", "p6_data12", "p7_data1", "p7_data2", "p7_data3", "p7_data4", "p7_data5", "p7_data6", "p7_data7", "p7_data8", "p7_data9", "p7_data10", "p7_data11", "p7_data12", "derog_mode", "derog_time", "lock_switch", "time_week", "time_hour", "time_min", "timer_switch", "boost_switch", "boost_time", "data1", "data2"]' ;
-     //LocalGizwits::setConsignes('noax33KdpDsRGMJHNnvnhV' , 1) ;
-     
-     $tab_json = json_decode( $json, true) ;
-     //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_json , true) );
-     
-     $tab_mess = array_values(unpack('C*', $message)) ;
-     //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_mess , true) );
-     
-     $tab = array_combine($tab_json, $tab_mess) ;
-       log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab , true) );
+
      
      return ;
 

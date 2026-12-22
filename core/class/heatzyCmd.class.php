@@ -30,6 +30,7 @@ class heatzyCmd extends cmd {
         $Result = array();
       
         if ($this->getLogicalId() == 'refresh') {
+
             $this->getEqLogic()->updateHeatzyDid();
             //Synchro::StatsHeatzy( true );
             //Synchro::StatsMessage();
@@ -175,6 +176,7 @@ class heatzyCmd extends cmd {
                         case 1: $Mode = '经济'; break; // eco
                         case 2: $Mode = '解冻'; break; // fro
                         case 3: $Mode = '停止'; break; // stop
+                        default: $Mode = '停止'; log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Mode inconnue non compris entre 0 et 3');
                     }
                     $Consigne = array( 'attrs' => array ( 'mode' => $Mode  )  );
                 }
@@ -186,7 +188,8 @@ class heatzyCmd extends cmd {
                         case 3: $Mode = 'stop'; break;
                         case 4: $Mode = 'cft1'; break;
                         case 5: $Mode = 'cft2'; break;
-                    }                  
+                        default: $Mode = 'stop'; log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Mode inconnue non compris entre 0 et 5');
+                    }
                     $Consigne = array( 'attrs' => array ( 'mode' => $Mode )  );
                 }
                 //$ForUpdate = '' ;
@@ -196,7 +199,30 @@ class heatzyCmd extends cmd {
             }/// Le mode
                      
             
-            if( $Consigne != '' ){
+            /*if( $Consigne != '' ){
+                $done = false ;
+                $API_Type = config::byKey('API_Type','heatzy','REST') ;
+                //$API_Type = $this->getEqLogic()->getConfiguration('API_Type', '')
+                $deamon_info = heatzy::deamon_info(); //$deamon_info['state'] == 'ok'
+                $IsOnLine = $this->getEqLogic()->getCmd(null, 'IsOnLine')->execCmd() ;
+                
+                $done = LocalGizwits::setConsignes( $this->getEqLogic()->getLogicalId() , $Consigne ) ;
+
+                if( $done == false && config::byKey('API_Type','heatzy','REST') == 'WS' && $deamon_info['state'] == 'ok' && $IsOnLine ){
+                    $done = true ; // si appel OK
+                }
+
+                if( $done == false && config::byKey('API_Type','heatzy','REST') == 'REST' && $IsOnLine ){
+                    $done = true ; // si appel OK
+                }
+                
+                if( $done == false ){
+                    log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Impossible d\'executer l\'action');
+                    //Appel local
+                }
+            }*/
+            
+            if( $Consigne != '' && false ){
                 // or $this->getEqLogic()->getConfiguration('product_name', '') == 'Heatzy'
                 if( config::byKey('API_Type','heatzy','REST') == 'REST' ){
                     log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' :$Consigne != null : ');
@@ -240,7 +266,6 @@ class heatzyCmd extends cmd {
                 $this->getEqLogic()->updateHeatzyDid();
             }
             else{
-      
                 // Mise à jour de la commande
                 if($ForUpdate != '' ){
                     log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' '.$this->getLogicalId() . ' ForUpdate - '.$this->getConfiguration('infoName').'=>'.$ForUpdate );
