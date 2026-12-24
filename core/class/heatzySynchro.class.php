@@ -32,7 +32,7 @@ class Synchro {
                 break;
         } // switch
 
-        return $false ;
+        return false ;
     }
 
     /**
@@ -44,10 +44,16 @@ class Synchro {
     public static function SynchronizeHeatzy( $force = false ) {
             
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : $force='.$force);
+
+        $return['new'] = 0 ;
+        $return['update'] = 0 ;
       
         if( !cache::exist('Heatzy_Synchronize') ) cache::set( 'Heatzy_Synchronize' , 1) ;
         cache::set( 'Heatzy_Synchronize' , strtotime(date("Y-m-d H:i:s")) ) ;
       
+        //************************************************************************************************************
+        // Recherche sur le compte cloud (heatzy)
+        //************************************************************************************************************
         /// Login + creation du cron
         if( heatzy::Login() === false ){
             log::add('heatzy', 'warning',  __METHOD__.'(ln '.__LINE__.')'.' : heatzy::Login - impossible de se connecter à : '.HttpGizwits::$UrlGizwits);
@@ -65,100 +71,23 @@ class Synchro {
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' '.count($aDevices ['devices']).'  module(s) trouvé');
         //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' $aDevice :'.var_export($aDevices, true));
       
-        $return['new'] = 0 ;
-        $return['update'] = 0 ;
-        $aSearchDid = [] ; //Va stocker les DID trouvé (pour vérifier ceux qui ont disparus)
+        $aSearchDid_Cloud = [] ; //Va stocker les DID trouvé (pour vérifier ceux qui ont disparus)
         foreach ($aDevices['devices'] as $DeviceNum => $aDevice) {
-            $aSearchDid[] = $aDevice['did'] ;
-            /*$eqLogic = eqLogic::byLogicalId( $aDevice['did'] , 'heatzy', false);
-            if (! is_object($eqLogic)) {   /// Creation des dids inexistants
-                $eqLogic = new heatzy();
-                $eqLogic->setIsVisible(1);
-                $eqLogic->setCategory('heating', 1);
-                $eqLogic->setDisplay('width', '240px');
-                $eqLogic->setDisplay('height', '300px');
-                
-                $eqLogic->setConfiguration('TypeTemplate', '0');
-                
-                //$Nb_Add++ ;
-                $return['new']++ ;
-            }
-            else
-                $return['update']++ ;
-            
-            $eqLogic->setEqType_name('heatzy');
-            $eqLogic->setLogicalId($aDevice['did']);
-
-            if($aDevice['is_disabled'] === 'false')
-                $eqLogic->setIsEnable(0);
-            else
-                $eqLogic->setIsEnable(1);
-            
-            if (empty($aDevice['dev_alias']))
-                $eqLogic->setName(strtoupper($aDevice['mac']));
-            else
-                $eqLogic->setName($aDevice['dev_alias']);
-            
-            if(isset($aDevice['mac']))
-                $eqLogic->setConfiguration('mac',implode(':',str_split($aDevice['mac'], 2)));
-
-            if(isset($aDevice['product_name']))
-                $eqLogic->setConfiguration('product_name',$aDevice['product_name']);
-
-            if(isset($aDevice['product_key']))
-                $eqLogic->setConfiguration('product_key',$aDevice['product_key']);
-
-            if(isset($aDevice['wifi_soft_version']))
-                $eqLogic->setConfiguration('wifi_soft_version',$aDevice['wifi_soft_version']);
-            
-            if(isset($aDevice['wifi_hard_version']))
-                $eqLogic->setConfiguration('wifi_hard_version',$aDevice['wifi_hard_version']);
-            
-            if(isset($aDevice['mcu_soft_version']))
-                $eqLogic->setConfiguration('mcu_soft_version',$aDevice['mcu_soft_version']);
-            
-            if(isset($aDevice['mcu_hard_version']))
-                $eqLogic->setConfiguration('mcu_hard_version',$aDevice['mcu_hard_version']);
-             
-            if(isset($aDevice['passcode']))
-                $eqLogic->setConfiguration('passcode',$aDevice['passcode']);         
-          
-          
-            
-            //if(isset($aDevice['gw_did']))
-            //    $eqLogic->setConfiguration('gw_did',$aDevice['gw_did']);
-            
-            //if(isset($aDevice['type']))
-            //    $eqLogic->setConfiguration('type',$aDevice['type']);
-        
-            /// Si connecté ou pas
-            if( $aDevice['is_online'] == 'true')
-                $eqLogic->checkAndUpdateCmd('IsOnLine', 1 );
-            else
-                $eqLogic->checkAndUpdateCmd('IsOnLine', 0 );
-          
-              $eqLogic->save();
-          
-              // A mettre après le save (car le save met le statut à 0)
-            if( $aDevice['is_online'] == 'true' ){
-                $eqLogic->setStatus('timeout','0');
-            }
-            else{
-                $eqLogic->setStatus('timeout','1');
-            }
-            
-            $eqLogic->InitCmds()  ;*/
-            
-            $retour = heatzy::Create_eqLogic( $aDevice ) ;
-            
-            $eqLogic = $retour['eqLogic'] ;
+            $aSearchDid_Cloud[] = $aDevice['did'] ;
+           
+            $retour = heatzy::Create_eqLogic( $aDevice , 'cloud' ) ;
+         
             $return['new']    +=  $retour['new'] ;
             $return['update'] +=  $retour['update'] ;
             
+            $eqLogic = $retour['eqLogic'] ;
+            $eqLogic->setConfiguration('lastCommunication_cloud', date('Y-m-d H:i:s') );
+            
             // mise à jour du did
             if ($eqLogic->getIsEnable() == 1 && $eqLogic->getStatus('timeout') == 0 ) {
-                // Ne pas faire si timeout (car l'update va remettre reinit le timeout)              
-                $eqLogic->updateHeatzyDid( null , $force );              
+                // Ne pas faire si timeout (car l'update va remettre reinit le timeout)
+                log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.') '.$eqLogic->getName().' - updateHeatzyDid');
+                $eqLogic->updateHeatzyDid( null , $force );
             }
           
         } // foreach
@@ -169,20 +98,101 @@ class Synchro {
             log::add('heatzy', 'info', $return['new'].' module(s) Heatzy ajouté(s) - '.count($aDevices ['devices']).'  module(s) Heatzy rattaché(s) au compte');
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' '.$return['new'].' module(s) Heatzy ajouté(s) - '.count($aDevices ['devices']).'  module(s) Heatzy rattaché(s) au compte');
         //message::add("Heatzy", 'Synchronistation de '. count($aDevices ['devices']).' module(s) Heatzy');
-      
-        // Recherche des équipements qui ne sont plus rattachés au compte
+        
+        
+        //************************************************************************************************************
+        // Recherche sur le réseau local
+        //************************************************************************************************************
+        $aDevices = LocalGizwits::Cherche() ;
+        
+        /*
+        			'ip' => $remoteIp,
+			'did' => $did,
+			'mac' => $mac,
+			'wifi_soft_version' => $wifi_soft_version,
+			'product_key' => $product_key,
+			'apiServer' => $apiServer,
+			'GAgent_version' => $GAgent_version,
+			'extra' => $extra
+        */
+        
+        $aSearchDid_Local = [] ; //Va stocker les DID trouvé (pour vérifier ceux qui ont disparus)
+        //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $aDevices , true) );
+        foreach ($aDevices as $aDevice) {
+            log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$aDevice['did'].'-'.$aDevice['ip'].'-'.$aDevice['mac'].'-'.$aDevice['GAgent_version'] );
+
+            try {
+                $giz = new LocalGizwitsPassCode( $aDevice['ip'] );
+                $passcode = $giz->getPasscode() ;
+                log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.'passcode : '.$passcode );
+            } catch (Exception $e) {
+                $passcode = null ;
+                log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.'Erreur : '.var_export($e, true) );
+            }
+            
+            if( $passcode != null  ){
+                $aSearchDid_Local[] = $aDevice['did'] ;
+                
+                $aDevice['passcode'] = $passcode ;
+                $aDevice['date_ip']  = date( "Y-m-d H:i:s" ) ;
+                $aDevice['is_online_local']  = true ;
+                $aDevice['local_alias']  = 'Local '.$aDevice['mac'] ;
+                //$aDevice['is_disabled']  = false ;
+                
+                $retour = heatzy::Create_eqLogic( $aDevice , 'local' ) ;
+                $return['new']    +=  $retour['new'] ;
+                $return['update'] +=  $retour['update'] ;
+                $eqLogic = $retour['eqLogic'] ;
+                $eqLogic->setConfiguration('lastCommunication_local', date('Y-m-d H:i:s') );
+                
+                // mise à jour du did
+                if ($eqLogic->getIsEnable() == 1 && $eqLogic->getStatus('timeout') == 0 && !in_array($eqLogic->getLogicalId() , $aSearchDid_Cloud ) ) {
+                    // Ne pas faire si timeout (car l'update va remettre reinit le timeout)
+                    log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.') '.$eqLogic->getName().' - updateHeatzyDid');
+                    $eqLogic->updateHeatzyDid( null , $force );
+                }
+            }
+            
+        } // foreach ($aDevices
+        
+        
+        //************************************************************************************************************
+        // Recherche des équipements qui ne sont plus rattachés au compte ou non trouvé en local
+        //************************************************************************************************************
         foreach (eqLogic::byType('heatzy') as $heatzy) {
-            if( !in_array($heatzy->getLogicalId() , $aSearchDid ) ){
-                if( $heatzy->getIsEnable() == 1 ){
+            
+            if( $heatzy->getIsEnable() == 0 )
+                continue ;
+                
+            // Le module a disparu du compte+local
+            if( !in_array($heatzy->getLogicalId() , $aSearchDid_Cloud ) && !in_array($heatzy->getLogicalId() , $aSearchDid_Local ) ){
                     $heatzy->setIsEnable(0);
                     $heatzy->setIsVisible(0) ;
+                    $heatzy->setConfiguration('Active_cloud' , false );
+                    $heatzy->setConfiguration('Active_local' , false );
                     $heatzy->checkAndUpdateCmd('IsOnLine', 0 );
                     $heatzy->save();
 
                     $heatzy->setStatus('timeout','1');
-                    log::add('heatzy', 'error', 'Le module -'.$heatzy->getName().'- ('.$heatzy->getLogicalId().') n est plus rattaché au compte. Il est maintenant désactivé et non visible (mais pas supprimé)' );   
+                    log::add('heatzy', 'error', 'Le module -'.$heatzy->getName().' a disparu du compte et du réseau local. Il est maintenant désactivé et non visible (mais pas supprimé)' );   
                     $return['delete']++ ;
-                }
+            }
+            
+            //  Le module a disparu du compte mais visible en local
+            if( !in_array($heatzy->getLogicalId() , $aSearchDid_Cloud ) && in_array($heatzy->getLogicalId() , $aSearchDid_Local ) ){
+                    $heatzy->setConfiguration('Active_cloud' , false );
+                    $heatzy->save();
+
+                    //log::add('heatzy', 'error', 'Le module -'.$heatzy->getName().' a disparu du compte heatzy. Mais il reste actif sur le réseau local. Il sera piloté en mode dégradé' );   
+            }
+            
+            //  Le module est visible sur le compte mais disparu en local
+            if( in_array($heatzy->getLogicalId() , $aSearchDid_Cloud ) && !in_array($heatzy->getLogicalId() , $aSearchDid_Local ) ){
+
+                    $heatzy->setConfiguration('Active_local' , false );
+                    $heatzy->save();
+
+                    //log::add('heatzy', 'error', 'Le module -'.$heatzy->getName().' a disparu du réseau local. Le mode pilotage est désactivé mais este pleinement opérationnel via le cloud' );   
             }
         }
         //log::add('heatzy', 'debug', 'array_diff='.var_export( array_diff(eqLogic::byType('heatzy'), $aDevices ['devices']), true) );
@@ -214,7 +224,7 @@ class Synchro {
                 return false;
             }
             else if(isset($aRep['error_message']) && isset($aRep['error_code'])) {
-                log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : '.$this->getLogicalId().' - '.$aRep['error_code'].' - '.$aRep['error_message'].' - '.$aRep['detail_message']);
+                log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : '.$eqLogic->getLogicalId().' - '.$aRep['error_code'].' - '.$aRep['error_message'].' - '.$aRep['detail_message']);
                 return false;
             }
             
@@ -319,7 +329,7 @@ class Synchro {
 
         if( $ResultSet['error_code'] == ''){
             if( !$verif ){
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$eqLogic->getName().' - '.key($consigne).'=>'.$consigne[ key($consigne) ].' OK Pas besoin de verif (=>'.$ResultGet['attr'][ key($consigne)].')' );
+                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$eqLogic->getName().' - '.key($consigne).'=>'.$consigne[ key($consigne) ].' OK Pas besoin de verif (=>'.$ResultSet['attr'][ key($consigne)].')' );
                 //return true ;
             }
             else{
@@ -353,7 +363,7 @@ class Synchro {
             sleep(2);
             $ResultSet = HttpGizwits::SetConsigne( $eqLogic->getLogicalId(), array( 'attrs' => $after  ) );
             if( $ResultSet['error_code'] != '' )
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$this->getName().' error_code3 SET='.$ResultSet['error_code'].' - '.$ResultSet['detail_message']);
+                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$eqLogic->getName().' error_code3 SET='.$ResultSet['error_code'].' - '.$ResultSet['detail_message']);
             else
                 log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$eqLogic->getName().' - '.key($after).'=>'.$after[ key($after) ].' - SET after valorisé avec succes');
         }

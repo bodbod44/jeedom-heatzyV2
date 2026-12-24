@@ -898,6 +898,11 @@ class HttpGizwits {
             }
         }
         
+        $eqLogic = eqLogic::byLogicalId( $Did , 'heatzy', false);
+        if( is_object($eqLogic) ) {
+            $eqLogic->setConfiguration('lastCommunication_cloud', date('Y-m-d H:i:s') );
+        }
+        
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.':'.$Did.'- http OK (Recurrence '.$Recurrence.')');
         
         if( self::$DebugParams ) log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': params='.var_export($params, true));
@@ -1002,6 +1007,11 @@ class HttpGizwits {
                 /// Réponse OK - Décodage de la réponse
                 $aRep = json_decode($result, true);
             }
+        }
+        
+        $eqLogic = eqLogic::byLogicalId( $Did , 'heatzy', false);
+        if( is_object($eqLogic) ) {
+            $eqLogic->setConfiguration('lastCommunication_cloud', date('Y-m-d H:i:s') );
         }
       
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.':'.$Did.'- http OK (Recurrence '.$Recurrence.')');

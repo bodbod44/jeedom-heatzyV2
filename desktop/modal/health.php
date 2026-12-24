@@ -44,11 +44,13 @@ foreach ($eqLogics as $eqLogic) {
 	echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">' . $eqLogic->getLogicalId() . '</span></td>';
 	echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">' . $eqLogic->getConfiguration('mac') . '</span></td>';
     if( $eqLogic->getStatus('timeout') == '1')
-    	echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">Non</span></td>';
+    	echo '<td><span class="label label-warning" style="font-size : 1em; cursor : default;">Non</span></td>';
   	else
       	echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">Oui</span></td>';
-    echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">' . $eqLogic->getConfiguration('updatetime') . '</span></td>';
-	echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">' . $eqLogic->getConfiguration('lastCommunication') . '</span></td>';
+    echo '<td>' ;
+	echo '<span class="label label-info" style="font-size : 1em; cursor : default;">Cloud : ' . $eqLogic->getConfiguration('lastCommunication_cloud') . '</span><br>';
+	echo '<span class="label label-info" style="font-size : 1em; cursor : default;">Local : ' . $eqLogic->getConfiguration('lastCommunication_local') . '</span>';
+	echo '</td>';
 	echo '<td><span class="label label-info" style="font-size : 1em; cursor : default;">' . $eqLogic->getConfiguration('createtime') . '</span></td></tr>';
 }
 ?>

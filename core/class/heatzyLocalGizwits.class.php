@@ -16,43 +16,12 @@ class LocalGizwits {
 		try {
 			$discovery = new LocalGizwitsDiscover('0.0.0.0', 8 );
 			$foundDevices = $discovery->discover();
-
-			$return['new'] = 0 ;
-			$return['update'] = 0 ;
-
-			//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $foundDevices , true) );
-			foreach ($foundDevices as $device) {
-				log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$device['did'].'-'.$device['ip'].'-'.$device['mac'].'-'.$device['GAgent_version'] );
-
-				try {
-					$giz = new LocalGizwitsPassCode( $device['ip'] );
-					$passcode = $giz->getPasscode() ;
-					log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.'passcode : '.$passcode );
-				} catch (Exception $e) {
-					$passcode = null ;
-					log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.'Erreur : '.var_export($e, true) );
-				}
-				
-				$device['passcode'] = $passcode ;
-				$device['date_ip']  = date( "Y-m-d H:i:s" ) ;
-				$device['is_online_local']  = true ;
-				$device['local_alias']  = 'Local '.$device['mac'] ;
-				//$device['is_disabled']  = false ;
-
-				
-				if( $passcode != null  ){
-					$retour = heatzy::Create_eqLogic( $device ) ;
-					$return['new']    +=  $retour['new'] ;
-					$return['update'] +=  $retour['update'] ;
-				}
-				
-			} // foreach ($foundDevices
 		} catch (Exception $e) {
 			log::add('heatzy', 'error', 'Erreur lors du scan : '.var_export($e, true) );
-			$return = false ;
+			return false ;
 		}
 		
-		return $return ;
+		return $foundDevices ;
 	} // Cherche()
 	
 	public static function OpenSocket( $ip ) {
@@ -231,14 +200,32 @@ class LocalGizwits {
 			return false ;
 		}
 		
+		$eqLogic = eqLogic::byLogicalId( $did , 'heatzy', false);
+		if( !is_object($eqLogic) ) {
+			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : did non trouvé' );
+			return false ;
+		}
+		
+		if( !in_array( $eqLogic->getConfiguration('product_name', '') , array('Pilote_Soc') ) ){
+			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Action incompatible avec le mode local' );
+			return false ;
+		}
+		
 		$socket = null ;
 		$message = self::getDataPoints($socket , $did) ;
 		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : message getconsigne ('.bin2hex($message) );
 		fclose($socket);
-		
+
+		if( $message != false )
+			$eqLogic->setConfiguration('lastCommunication_local', date('Y-m-d H:i:s') );
+
 		$attrs = self::ConvertRaw2Attrs($did, $message) ;
+
+		$retour['did'] = $did ;
+		$retour['updated_at'] = time() ;
+		$retour['attr'] = $attrs ;
 		
-		return $attrs ;
+		return $retour ;
 	}
 	
 	public static function setConsignes($did, $attrs) {
@@ -274,7 +261,12 @@ class LocalGizwits {
 		$message[0] = chr(((ord($message[0]) & ~0x07) | $RawMode) & 0xFF);
 		
 		$retour = self::setDataPoints($socket, $did, $message) ;
+		
 		fclose($socket);
+		
+		if( $retour != false )
+			$eqLogic->setConfiguration('lastCommunication_local', date('Y-m-d H:i:s') );
+		
 		return $retour  ;
 	}
 	
@@ -289,9 +281,13 @@ class LocalGizwits {
 		}*/
 
 		switch( $attrs['attrs']['mode'] ){
+			case '舒适' : ;
 			case 'cft' : $return = 0 ; break;
+			case '经济' : ;
 			case 'eco' : $return = 1 ; break;
+			case '解冻' : ;
 			case 'fro' : $return = 2 ; break;
+			case '停止' : ;
 			case 'stop': $return = 3 ; break;
 			case 'cft1': $return = 4 ; break;
 			case 'cft2': $return = 5 ; break;
@@ -385,6 +381,8 @@ class LocalGizwitsDiscover {
 
 		$devices = [];
 		$startTime = time();
+		
+		usleep(50000); // 50ms
 
 		while ((time() - $startTime) <= $this->timeout) {
 			$buffer = '';
@@ -395,6 +393,8 @@ class LocalGizwitsDiscover {
 			if ($bytes === false || $bytes === 0) {
 				break; // Expiration du délai d'attente (timeout)
 			}
+
+			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $remoteIp => '.var_export($remoteIp, true) );
 
 			$device = $this->parseResponse($buffer, $remoteIp, $remotePort);
 			if ($device !== null) {

@@ -180,6 +180,18 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								</div>
 							</div>
 							<div class="form-group">
+								<label class="col-sm-4 control-label">{{Connexion cloud}}</label>
+								<div class="col-sm-6">
+                                    <span id="voyant_statut_cloud"></span>
+								</div>
+							</div>
+							<div class="form-group">
+								<label class="col-sm-4 control-label">{{Connexion locale}}</label>
+								<div class="col-sm-6">
+                                    <span id="voyant_statut_local"></span>
+								</div>
+							</div>
+							<div class="form-group">
 								<label class="col-sm-4 control-label">{{Commentaire}}</label>
 								<div class="col-sm-6">
 									<textarea class="eqLogicAttr form-control" data-l1key="comment" ></textarea>
@@ -336,6 +348,47 @@ $eqLogics = eqLogic::byType($plugin->getId());
 									<option value="0">{{Template heatzy bodbod (par défaut)}}</option>
 									<option value="1">{{Template Termostat (uniquemnt sur pilote_pro)}}</option>
 									<option value="2">{{Template jeedom}}</option>
+								</select>
+							</div>
+						</div>
+					</td>
+				</tr>
+			</tbody>
+		</table>
+		<br>
+		<table style="border:1px solid black; width:100%" id="table_param2">
+			<thead>
+				<tr>
+					<th>
+						Appel API locale (LAN)
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				<tr>
+					<td>
+						<div class="form-group">
+							<label class="col-sm-2 control-label" style="width:120px;"><i class="fas fa-info"></i>&nbsp;{{Information}}</label>
+							<div class="col-sm-2 alert alert-info" style="width:100%;">
+								Ce parametre permet de détérminer la priorité donnée aux ordres sur le réseau local (LAN).<br>
+								Les appels à l'API local permet de garder les contrôles en cas de coupure internet
+								Attention, tous les modules et tous les ordres ne sont pas compatibles à date (c'est le plugin qui gère ce qui est possible ou pas)
+								<ul>
+									<li>OUI : Les appels passeront en priorité sur le réseau local</li>
+									<li>NON : Les appels sur LAN passeront uniquement en cas d'échec  des appels CLOUD</li>
+								</ul>
+							</div>
+						</div>
+					</td>
+				</tr>
+				<tr>
+					<td>
+						<div class="form-group">
+							<label class="col-sm-4 control-label" style="width:120px;">Appels locaux LAN</label>
+							<div class="col-sm-6">
+								<select class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="LocalFirst" title=""  style="width:300px;">
+									<option value="0">{{NON}}</option>
+									<option value="1">{{OUI}}</option>
 								</select>
 							</div>
 						</div>

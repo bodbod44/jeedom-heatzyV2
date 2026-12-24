@@ -260,7 +260,7 @@ function RecupDonnees_PiloteV1( $MonEqLogic ){
 }
 
 function RecupDonnees_pX_dataY( $MonEqLogic ){
-    $result = HttpGizwits::GetConsigne( $MonEqLogic->getLogicalId() ) ;
+    $result = $MonEqLogic->getConsignes() ;
     //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.') '.var_export( $result , true ) );
     if( $result === false ){
         return '<p style="color:red;">Problème lors de la récupération des données</p>' ;
