@@ -401,7 +401,6 @@ class Synchro {
                 //unset($stats['updated_at']) ;
                 $stats['product_key'] = $eqLogic->getConfiguration('product_key', '') ;
                 $stats['product_name'] = $eqLogic->getConfiguration('product_name', '') ;
-                $stats['API'] = config::byKey('API_Type','heatzy','') ;
                 
                 foreach (jeedom::health() as $datas) {
                     //echo 'name: '.$datas['name']. ', comment: ' .$datas['comment'].', state: '.$datas['state'].', result: '.$datas['result']."<br>\n";

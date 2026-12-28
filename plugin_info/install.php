@@ -20,9 +20,9 @@ require_once dirname(__FILE__) . '/../../../core/php/core.inc.php';
 
 function heatzy_install() {
     // Force le type de connexion (API/WS) si non valorisé
-    if( config::byKey('API_Type','heatzy','') == '' ){
+    /*if( config::byKey('API_Type','heatzy','') == '' ){
         config::save('API_Type'  , 'WS'  , 'heatzy');
-    }
+    }*/
 }
 
 function heatzy_update() {
@@ -172,9 +172,9 @@ function heatzy_update() {
     } // foreach eqLogics
   
     // Force le type de connexion (API/WS) si non valorisé
-    if( config::byKey('API_Type','heatzy','') == '' ){
+    /*if( config::byKey('API_Type','heatzy','') == '' ){
         config::save('API_Type'  , 'WS'  , 'heatzy');
-    }
+    }*/
     
     log::add('heatzy', 'debug',  __METHOD__.': heatzy_remove');
     $cron = cron::byClassAndFunction('heatzy', 'Login');

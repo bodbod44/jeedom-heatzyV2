@@ -99,8 +99,8 @@ class HttpGizwits {
      * @return Un tableau associatif ou false en cas d'erreur
      */
 //class HttpGizwits
-    public static function GetProduitInfo($ProductKey) {
-        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
+    public static function GetProduitInfo($ProductKey ) {
+        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') '.$ProductKey);
 
         if(empty($ProductKey)){
             log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': argument invalide');
@@ -138,7 +138,7 @@ class HttpGizwits {
         curl_close($gizwits);
 
         if( $httpcode != 200 && $httpcode != 400 ){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': erreur http '.$httpcode);
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') '.$ProductKey.' : erreur http '.$httpcode);
             return false;
         }
 
@@ -163,11 +163,11 @@ class HttpGizwits {
      */
 //class HttpGizwits
     public static function ListerDataPoint( $ProductKey ) {
-        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
+        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') '.$ProductKey);
         $retour = self::GetProduitInfo( $ProductKey ) ;
         
         if( $retour === false){
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': GetProduitInfo KO');
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') '.$ProductKey.' : GetProduitInfo KO');
             return false ;
         }
       
@@ -175,15 +175,15 @@ class HttpGizwits {
         //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.substr( json_encode($retour) , 0 , 250) ) ;
         
         if( $retour['entities'][0]['attrs'] ){
-            $return = '[' ;
+            $return = '{"name":"'.$retour['name'].'","active":false ,"attrs":[' ;
             foreach( $retour['entities'][0]['attrs'] as $attr ){
                 //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': '.$attr['display_name'] );
               
-                if( $return != '[' )
+                if( $return != '{"name":"'.$retour['name'].'","active":false ,"attrs":[' )
                     $return .= ',' ;
                 $return .= ' "'.$attr['display_name'].'"' ;
             } // foreach
-            $return .= ']' ;
+            $return .= ']}' ;
         } // if( $retour['entities']['attrs']
         else
           log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': $retour[entities][attrs] NON TROUVE' );
@@ -201,7 +201,7 @@ class HttpGizwits {
      * @return Un tableau associatif ou false en cas d'erreur
      */
 //class HttpGizwits
-    public static function ListerWriteFileDataPoint( $full = false) {
+    public static function ListerWriteFileDataPoint( $full = false ) {
         
         $tab_Devices = Synchro::LireJSON( '_Devices' ) ;
         if( $tab_Devices === false){
@@ -209,18 +209,25 @@ class HttpGizwits {
             return false ;
         }
      
-        $return = '{'."\n" ;
+        $return = "{\n" ;
         foreach ($tab_Devices as $key => $cmd) {
-            if( $return == '{'."\n" ) $return .= ' ' ; else $return .= ','  ;
             
             if($full)
                 $json = json_encode(HttpGizwits::GetProduitInfo($key)) ;
             else
                 $json = HttpGizwits::ListerDataPoint($key) ;
             
-            $return .= '"'.$key.'" : '.$json."\n" ;
-            //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$return );
-            usleep(50000); // 50ms
+            if( $return == "{\n" ) $debut = ' ' ; else $debut = ','  ;
+            
+            if( $json != false ){
+                
+                $return .= $debut.'"'.$key.'" : '.$json."\n" ;
+                //log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$return );
+            }
+            else
+                $return .= $debut.'"'.$key.'" : null'."\n" ;
+                
+            usleep(900000); // 50ms
         }
         $return .= '}' ;
          

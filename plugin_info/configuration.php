@@ -55,15 +55,6 @@ if (!isConnect()) {
             <?=config::byKey('ExpireToken','heatzy','');?>
             </div>
         </div>
-        <div class="form-group">
-            <label class="col-lg-4 control-label">{{Type d API utilisé}}</label>
-            <div class="col-lg-6">             
-                <select class="configKey form-control" data-l1key="API_Type" title="Type d API utilisé" style="width:100px;">
-                    <option value="REST">API REST (port externe 443)</option>
-                    <option value="WS">WebSocket (port externe 8880)</option>
-                </select>
-            </div>
-        </div>
         <div class="form-group" id="socketport">
             <label class="col-lg-4 control-label">{{Port demon}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
             <div class="col-lg-6">
@@ -456,7 +447,7 @@ $('a#bt_savePluginConfig').on('click', function() {
 });
 
 
-
+/*
 $('[data-l1key="API_Type"]').on('change',function(){
 	//alert( $('select[data-l1key="API_Type"]').value() ) ;
   if( $('select[data-l1key="API_Type"]').value() == "WS" ){
@@ -471,7 +462,7 @@ $('[data-l1key="API_Type"]').on('change',function(){
     $('div[id="Freq_value"]'   ).attr('style', 'display:xxx;') ;
     $('div[id="Freq_status"]'  ).attr('style', 'display:xxx;') ;
   }
-});
+});*/
 
 jeedom.config.load({
     configuration: 'log::level::heatzy',

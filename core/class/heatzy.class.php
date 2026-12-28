@@ -75,7 +75,7 @@ class heatzy extends eqLogic {
      
 		//LocalGizwits::Cherche() ;
      //$message = self::getConsignes('noax33KdpDsRGMJHNnvnhV') ;
-
+        HttpGizwits::ListerWriteFileDataPoint() ;
      
      return ;
 
@@ -311,12 +311,7 @@ foreach (['00','01','02','03'] as $val) {
         //$uid = config::byKey('uid', __CLASS__ , '');
 
         // Force le type de connexion (API/WS) si non valorisé
-        if( config::byKey('API_Type',__CLASS__,'') == '' ){
-            config::save('API_Type'  , 'WS'  , 'heatzy');
-        } elseif( config::byKey('API_Type',__CLASS__,'REST') == 'REST') {
-            $return['launchable'] = 'nok';
-            $return['launchable_message'] = __('Le type de conexion n\'est pas Websocket (donc pas besoin du demon)', __FILE__);
-        } elseif( config::byKey('email', __CLASS__ , '') == '') {
+        if( config::byKey('email', __CLASS__ , '') == '') {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('L\'email du compte Heatzy n\'est pas configuré', __FILE__);
         } elseif( config::byKey('password', __CLASS__ , '') == '') {
@@ -587,7 +582,7 @@ foreach (['00','01','02','03'] as $val) {
             //Appel local
         }
         
-        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $done ,true) );
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $done ,true) );
         
         return $done ;
     }
@@ -596,36 +591,49 @@ foreach (['00','01','02','03'] as $val) {
      * @brief Fonction permettant de donner une consigne en local ou cloud
      */
 //class heatzy extends eqLogic
-    public function SetConsigne( $eqLogic , $Consigne ) {
+    public function SetConsignes( $Consignes ) {
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
-        $LocalFirst = $eqLogic->getConfiguration('LocalFirst', true) ;
+        $LocalFirst   = $this->getConfiguration('LocalFirst', true) ;
+        $Active_cloud = $this->getConfiguration('Active_cloud', false) ;
                 
         $done = false ;
-        $API_Type = config::byKey('API_Type','heatzy','REST') ;
-        //$API_Type = $eqLogic->getConfiguration('API_Type', '')
         $deamon_info = self::deamon_info(); //$deamon_info['state'] == 'ok'
-        $IsOnLine = $eqLogic->getCmd(null, 'IsOnLine')->execCmd() ;
+        $IsOnLine = $this->getCmd(null, 'IsOnLine')->execCmd() ;
                 
-        if( $LocalFirst === true ){
-            $done = LocalGizwits::setConsignes( $eqLogic->getLogicalId() , $Consigne ) ;
+        if( $LocalFirst == true ){
+            $Result = LocalGizwits::setConsignes( $this->getLogicalId() , $Consignes ) ;
+            if( $Result != false && !isset($Result['error_message']) ){
+                $done = true ; // si appel OK
+                usleep(20000); // 20ms ; // tempo pour laisser le temps a l'API de le prendre en compte et le restituer
+                $this->updateHeatzyDid();
+            }
         }
 
-        if( $done == false && config::byKey('API_Type','heatzy','REST') == 'WS' && $deamon_info['state'] == 'ok' && $IsOnLine ){
+        if( $done == false && $deamon_info['state'] == 'ok' && $Active_cloud ){
+            self::sendToDaemon( 'execute' , $this->getLogicalId() , $Consignes ) ; 
             $done = true ; // si appel OK
         }
 
-        if( $done == false && config::byKey('API_Type','heatzy','REST') == 'REST' && $IsOnLine ){
-            $done = true ; // si appel OK
+        if( $done == false && $Active_cloud ){
+            $Result = HttpGizwits::SetConsigne( $this->getLogicalId(), $Consignes);
+            
+            if( $Result != false && !isset($Result['error_message']) ){
+                $done = true ; // si appel OK
+                sleep(2); // tempo de 1sec pour laisser le temps a l'API de le prendre en compte et le restituer
+                $this->updateHeatzyDid();
+            }
         }
         
         if( $done == false && $LocalFirst === false ){
-            $done = LocalGizwits::setConsignes( $eqLogic->getLogicalId() , $Consigne ) ;
+            $done = LocalGizwits::setConsignes( $this->getLogicalId() , $Consignes ) ;
         }
+        
+        $this->checkAndUpdateCmd('IsOnLine', $done );
         
         // Si aucun mode n'a réussi
         if( $done == false ){
             log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Impossible d\'executer l\'action');
-            //Appel local
+            $this->setStatus('timeout','1');
         }
         
     }
@@ -641,8 +649,7 @@ foreach (['00','01','02','03'] as $val) {
             log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': INIT cache' );
         }
         //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : cache='.cache::byKey('Heatzy_CptError')->getValue() );
-        //if( config::byKey('API_Type','heatzy','REST') != 'REST' ){
-        //if(empty($aDevice) && config::byKey('API_Type','heatzy','REST') == 'REST' ) {
+
         if( empty($aDevice) ) {
             /// Lecture de l'etat
             $aDevice = $this->getConsignes();
@@ -668,6 +675,8 @@ foreach (['00','01','02','03'] as $val) {
             //$this->setStatus('timeout','0');
             $this->setConfiguration('lastCommunication', date('Y-m-d H:i:s', $aDevice['updated_at']));
         }
+        
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $aDevice ,true) );
       
 
         if( $aDevice['attr']['mode'] == 'cft' ) {        /// Confort
@@ -758,13 +767,6 @@ foreach (['00','01','02','03'] as $val) {
                 else
                     log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Mode non trouvé dans $_HeatzyMode2 ('.$aDevice['attr']['cur_mode'].')' );
                 */
-                
-        if( isset ($aDevice['attr']) )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') ATTR trouvé' );
-        else if( isset ($aDevice['attrs']) )
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') ATTRS trouvé' );
-        else
-            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') ATTR - ATTRS non trouvé' );                
                 
       
         // Consigne de température du mode éco (eco_temp ou eco_tempH+eco_tempL selon type de module)
@@ -1380,6 +1382,14 @@ foreach (['00','01','02','03'] as $val) {
             } // critère
         } // foreach
         
+        $cmd = $this->getCmd(null, 'ProgOn');
+        if( is_object($cmd)){
+            $eqLogic->checkAndUpdateCmd( $cmd->getConfiguration('infoName') , $EtatProg ) ;
+            $this->toHtml('mobile');
+            $this->toHtml('dashboard');
+            $this->refreshWidget();
+        }
+        
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.') '.$this->getLogicalId() . ' : '.$Cpt.' taches mise a jour (sur '.count($Tasks).' tâches trouvées)');
         return $Cpt ;
     }
@@ -1406,14 +1416,6 @@ foreach (['00','01','02','03'] as $val) {
                 log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Récupération token KO' );
                 return false ;
             }
-        }
-      
-        if( config::byKey('API_Type','heatzy','REST') != 'REST' ){ // Si WebSocket
-            /*if(  ( date("i") % 5 ) == 0 ){
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Envoi du niveau de log' ) ;
-                self::sendToDaemon( 'log_level' , '' , array() ) ;
-            }*/
-            return ;
         }
       
         sleep(30); // Ne pas interférer avec les appels à hh:mm:00

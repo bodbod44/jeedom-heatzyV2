@@ -9,6 +9,8 @@
 class LocalGizwits {
 	
 	const TCP_PORT = 12416;
+	
+	public static $tab_TypeLocalAutorises = array('Pilote_Pro','Pilote_Soc') ;
   
   	public static function Cherche() {
 		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.'...');
@@ -45,6 +47,9 @@ class LocalGizwits {
 		if( !isset($socket) )
 			$socket = self::OpenSocket( $ip ) ;
 		
+		// flush
+		$retour = fread($socket, 256);
+		
 		// Authentification locale avec le passcode (commande 0x0008)
 		/*
 			Envoi : 000000030f000008000axxxxxxxxxxxxxxxxxxxx
@@ -63,12 +68,13 @@ class LocalGizwits {
 		$passLen = strlen($passcode);
 		$pktLen = 5 + $passLen; // flag(1) + cmd(2) + lenPass(2) + pass
 		$loginPacket = hex2bin('00000003') . chr($pktLen) . hex2bin('000008') . pack('n', $passLen) . $passcode; //chr($pktLen) ne gère que les longueurs inférieures à 128 octets
-		//self::Affiche_trame( $loginPacket ) ;    
+		//self::Affiche_trame( $loginPacket ) ;
 
 		fwrite($socket, $loginPacket);
+		usleep(100000); // 100ms
 		$loginAck = fread($socket, 64);
 		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $loginAck brut - LongMess '.strlen($loginAck).'- Message:'.bin2hex($loginAck) );
-
+		
 		// Vérification du succès du login (0x0009 avec octet de statut = 0x00)
 			/*  Retour login : 00 00 00 03 04 00 00 09 [STATUS]
 			• 00 00 00 03 : En-tête fixe du protocole (version).
@@ -79,7 +85,7 @@ class LocalGizwits {
 			• 00 : Authentification réussie (le client est connecté et peut envoyer des commandes 0x90 / 0x93 ou des pings 0x15).
 			• 01 (ou toute valeur ≠ 00) : Échec du login (passcode invalide ou expiré).
 		*/
-		if (strlen($loginAck) != 9 || substr( $loginAck , 0 , 8 )  != hex2bin('0000000304000009') || ord($loginAck[8]) !== 0x00) {
+		if (/*strlen($loginAck) != 9 ||*/ substr( $loginAck , 0 , 8 )  != hex2bin('0000000304000009') || ord($loginAck[8]) !== 0x00) {
 			fclose($socket);
 			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Echec authentification' );
 			//exit("Echec authentification passcode\n");
@@ -121,6 +127,9 @@ class LocalGizwits {
 			return false ;
 		}
 		
+		// flush
+		$retour = fread($socket, 256);
+		
 		/*
 			Encodage de la demande
 			00 00 00 03 | 04 | 00 | 00 90 | 02
@@ -133,11 +142,18 @@ class LocalGizwits {
 			00 90			Cmd		Commande « transparente » du client vers le module (requête de contrôle ou de lecture)
 			02				Action	02 = lire l'état (read). 01 = écrire (contrôle)
 		*/
-		fwrite($socket, hex2bin('000000030400009002') );
-		usleep(50000); // 50ms
+		//fwrite($socket, hex2bin('000000030400009002') );
+		$trame = '000000030400009002' ;
+		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Trame envoyée='.$trame );
+		fwrite($socket, hex2bin($trame) );
+		usleep(100000); // 100ms
 		/*
 			Le module répond avec la commande 00 91 (de mémoire) :
 			00 00 00 03 | len | 00 | 00 91 | 03 | <données des datapoints>
+			
+			00 00 00 03  04 00 00 0900
+			00 00 00 03  04 00 00 09
+			00 00 00 03 6d 000091030aca3fb
 			
 			00 91 : réponse à la requête 00 90.
 			03 : action « réponse de lecture » (read response).
@@ -147,14 +163,15 @@ class LocalGizwits {
 		$retour = fread($socket, 256);
 		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Retour brut - LongMess '.strlen($retour).'- Message:'.bin2hex($retour) );
 		
-		if( substr( bin2hex($retour) , 0 , 2*8 ) == '0000000364000091' ){
-			$message_attrs = substr( $retour , 9 , 96 ) ;
+		if( substr( bin2hex($retour) , 0 , 2*4 ) == '00000003' && substr( bin2hex($retour) , 2*5 , 2*4 ) == '00009103' ){ // if( substr( bin2hex($retour) , 0 , 2*8 ) == '0000000364000091' ){
+			$longeur = ord( $retour[4] ) - 4 ; // -4 pour enlever le 00 | 00 91 | 03
+			$message_attrs = substr( $retour , 9 , $longeur ) ; // 9 pour exclure la premi_re partie 00 00 00 03 | len | 00 | 00 91 | 03
 			$mode = ord($message_attrs[0]) ;
 			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $mode='.$mode.' - LongMess '.strlen($message_attrs).'- Message:'.bin2hex($message_attrs) );
 			return $message_attrs ;
 		}
 		else{
-			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Début de réponse KO '.substr( bin2hex($retour) , 0 , 8 ) );
+			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Réponse KO '.substr( bin2hex($retour) , 0 , 2*4 ).'-'.substr( bin2hex($retour) , 2*5 , 2*4 ).'-'.bin2hex($retour) );
 			return false ;
 		}
 	}
@@ -178,8 +195,11 @@ class LocalGizwits {
 			01										P0_WRITE
 			00 00 00 00 00 00 00 00 00 00 00 01		flags (12 octets)
 		*/
-		fwrite($socket, hex2bin('00000003740000930000000201000000000000000000000001').$DataPoints );
-		$retour = fread($socket, 512);
+		$longeur = strlen( $DataPoints ) ; // en decimal
+		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $longeur='.$longeur );
+		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $write='.'00000003'.dechex($longeur).'0000930000000201000000000000000000000001' );
+		fwrite($socket, hex2bin('00000003'.dechex($longeur).'0000930000000201000000000000000000000001').$DataPoints );
+		$retour = fread($socket, 256);
 		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : retour ('.bin2hex($retour) );
 		
 		if( bin2hex($retour) == '000000030700009400000002' ){
@@ -206,7 +226,7 @@ class LocalGizwits {
 			return false ;
 		}
 		
-		if( !in_array( $eqLogic->getConfiguration('product_name', '') , array('Pilote_Soc') ) ){
+		if( !in_array( $eqLogic->getConfiguration('product_name', '') , self::$tab_TypeLocalAutorises ) ){
 			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Action incompatible avec le mode local' );
 			return false ;
 		}
@@ -219,25 +239,32 @@ class LocalGizwits {
 		if( $message != false )
 			$eqLogic->setConfiguration('lastCommunication_local', date('Y-m-d H:i:s') );
 
-		$attrs = self::ConvertRaw2Attrs($did, $message) ;
+		$attrs = self::ConvertRaw2Attrs( $eqLogic->getConfiguration('product_key', '') , $message) ;
 
 		$retour['did'] = $did ;
 		$retour['updated_at'] = time() ;
 		$retour['attr'] = $attrs ;
 		
+		//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : did manquant'.var_export( $retour ,true ) );
+		
 		return $retour ;
 	}
 	
 	public static function setConsignes($did, $attrs) {
-		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')' );
+		//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.') '.count($attrs).'-'.var_export( $attrs ,true) );
 		
 		if( empty($did) || empty($attrs) ){
 			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : did ou attributs manquants' );
 			return false ;
 		}
 		
-		if( count($attrs) != 1 || !is_array($attrs) ){
-			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : attributs non conformes ('.var_export( $attrs ,true).')' );
+		if( !is_array($attrs) ){
+			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : attributs n\'est pas un tableau ('.var_export( $attrs ,true).')' );
+			return false ;
+		}
+		
+		if( count($attrs['attrs']) != 1 ){
+			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : trop de parametre ('.var_export( $attrs ,true).')' );
 			return false ;
 		}
 		
@@ -247,14 +274,15 @@ class LocalGizwits {
 			return false ;
 		}
 		
-		if( !in_array( $eqLogic->getConfiguration('product_name', '') , array('Pilote_Soc' , 'Pilote_Pro') ) || !isset($attrs['attrs']['mode']) ){
+		if( !in_array( $eqLogic->getConfiguration('product_name', '') , self::$tab_TypeLocalAutorises ) || !isset($attrs['attrs']['mode']) ){
 			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Action incompatible avec le mode local' );
+			log::add('heatzy', 'error', $eqLogic->getName().' - Le mode local ne permet pas encore de prendre toutes les actions, seulement la consigne. Associez votre module au compte Heatzy pour profiter pleinnement des toutes les fonctionnalités'  );
 			return false ;
 		}
 		
 		$RawMode = self::ConvertAttrs2Raw( $did, $attrs ) ;
 		
-		$socket = null ;
+		//$socket = null ;
 		$message = self::getDataPoints($socket , $did ) ;
 		
 		// Remplace le mode en début de message 
@@ -292,22 +320,35 @@ class LocalGizwits {
 			case 'cft1': $return = 4 ; break;
 			case 'cft2': $return = 5 ; break;
 			default    : $return = 3 ; log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Mode inconnue non compris entre 0 et 5');
-        }
+		}
 		
 		return $return ;
 	}
 	
-	public static function ConvertRaw2Attrs($did, $Raw) {
+	public static function ConvertRaw2Attrs($product_key, $Raw) {
 		//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$Raw );
 		
 		// Récupération des attributs dans l'ordre
-		$jsonDid = '[ "mode", "p1_data1", "p1_data2", "p1_data3", "p1_data4", "p1_data5", "p1_data6", "p1_data7", "p1_data8", "p1_data9", "p1_data10", "p1_data11", "p1_data12", "p2_data1", "p2_data2", "p2_data3", "p2_data4", "p2_data5", "p2_data6", "p2_data7", "p2_data8", "p2_data9", "p2_data10", "p2_data11", "p2_data12", "p3_data1", "p3_data2", "p3_data3", "p3_data4", "p3_data5", "p3_data6", "p3_data7", "p3_data8", "p3_data9", "p3_data10", "p3_data11", "p3_data12", "p4_data1", "p4_data2", "p4_data3", "p4_data4", "p4_data5", "p4_data6", "p4_data7", "p4_data8", "p4_data9", "p4_data10", "p4_data11", "p4_data12", "p5_data1", "p5_data2", "p5_data3", "p5_data4", "p5_data5", "p5_data6", "p5_data7", "p5_data8", "p5_data9", "p5_data10", "p5_data11", "p5_data12", "p6_data1", "p6_data2", "p6_data3", "p6_data4", "p6_data5", "p6_data6", "p6_data7", "p6_data8", "p6_data9", "p6_data10", "p6_data11", "p6_data12", "p7_data1", "p7_data2", "p7_data3", "p7_data4", "p7_data5", "p7_data6", "p7_data7", "p7_data8", "p7_data9", "p7_data10", "p7_data11", "p7_data12", "derog_mode", "derog_time", "lock_switch", "time_week", "time_hour", "time_min", "timer_switch", "boost_switch", "boost_time", "data1", "data2"]' ;
-		$tab_jsonDid = json_decode( $jsonDid, true) ;
-		//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_jsonDid , true) );
+		if( false ){
+			$jsonDid = '[ "mode", "p1_data1", "p1_data2", "p1_data3", "p1_data4", "p1_data5", "p1_data6", "p1_data7", "p1_data8", "p1_data9", "p1_data10", "p1_data11", "p1_data12", "p2_data1", "p2_data2", "p2_data3", "p2_data4", "p2_data5", "p2_data6", "p2_data7", "p2_data8", "p2_data9", "p2_data10", "p2_data11", "p2_data12", "p3_data1", "p3_data2", "p3_data3", "p3_data4", "p3_data5", "p3_data6", "p3_data7", "p3_data8", "p3_data9", "p3_data10", "p3_data11", "p3_data12", "p4_data1", "p4_data2", "p4_data3", "p4_data4", "p4_data5", "p4_data6", "p4_data7", "p4_data8", "p4_data9", "p4_data10", "p4_data11", "p4_data12", "p5_data1", "p5_data2", "p5_data3", "p5_data4", "p5_data5", "p5_data6", "p5_data7", "p5_data8", "p5_data9", "p5_data10", "p5_data11", "p5_data12", "p6_data1", "p6_data2", "p6_data3", "p6_data4", "p6_data5", "p6_data6", "p6_data7", "p6_data8", "p6_data9", "p6_data10", "p6_data11", "p6_data12", "p7_data1", "p7_data2", "p7_data3", "p7_data4", "p7_data5", "p7_data6", "p7_data7", "p7_data8", "p7_data9", "p7_data10", "p7_data11", "p7_data12", "derog_mode", "derog_time", "lock_switch", "time_week", "time_hour", "time_min", "timer_switch", "boost_switch", "boost_time", "data1", "data2"]' ;
+			$tab_json = json_decode( $jsonDid, true) ;
+			//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_json , true) );
+		}
+		else{
+			$tab_DataPoint = Synchro::LireJSON( '_Devices_DataPoint' ) ;
+			if( $tab_json === false){
+				log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') Lecture json KO' ) ;
+				return false ;
+			}
+			else{
+				$tab_jsonDid = $tab_DataPoint[$product_key]['attrs'] ;
+				log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.') tabjsondid ('.count($tab_jsonDid).')='.var_export( $tab_jsonDid , true ) ) ;
+			}
+		}
 
 		// Convertion de la chaine (raw) en tableau
 		$tab_value = array_values(unpack('C*', $Raw)) ;
-		//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $tab_value , true) );
+		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $tab_value ('.count($tab_jsonDid).') :  '.var_export( $tab_value , true) );
 
 		try {
 			// Combiner les clés (tab_jsonDid) avec les valeurs (tab_value) pour fair eun tableau
@@ -318,8 +359,36 @@ class LocalGizwits {
 			log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Array_Combine KO => '.var_export($e, true) );
 			throw $e;
 		}
+		
+		if( isset($tab['mode']) )
+			if( is_numeric($tab['mode']) )
+				$tab['mode'] = self::ConvertRaw2AttrsMode( $tab['mode'] ) ;
+		if( isset($tab['cur_signal']) )
+			if( is_numeric($tab['cur_signal']) )
+				$tab['cur_signal'] = self::ConvertRaw2AttrsMode( $tab['cur_signal'] ) ;
+		if( isset($tab['cur_mode']) )
+			if( is_numeric($tab['cur_mode']) )
+				$tab['cur_mode'] = self::ConvertRaw2AttrsMode( $tab['cur_mode'] ) ;
+	
 		return $tab ;
 	}
+	
+	public static function ConvertRaw2AttrsMode($Mode) {
+		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')' );
+		switch( $Mode ){
+			case 0 : return 'cft'  ; break;
+			case 1 : return 'eco'  ; break;
+			case 2 : return 'fro'  ; break;
+			case 3 : return 'stop' ; break;
+			case 4 : return 'cft1' ; break;
+			case 5 : return 'cft2' ; break;
+			default :
+					log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $Mode='.$Mode );
+					return 'stop' ; 
+		}
+		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')' );
+	}
+	
 } //class LocalGizwits
   
 /**
