@@ -1,7 +1,4 @@
-# 21/12/2026 (beta)
-- Correction du template "thermostat" pour éviter les actions répétées (un clic pouvait provoquait plusieurs appels à jeedom
-
-# 13/12/2026 (beta)
+# 30/12/2026 (stable)
 - Ajout d'un nouveau template (uniquement pour le pilote_pro)
   - Template developpé par claude (pour le fun :-)
 - Récupération du cur_mode (non activé)
