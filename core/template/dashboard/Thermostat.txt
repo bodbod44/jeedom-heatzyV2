@@ -29,10 +29,11 @@ La temperature courante est affichée au milieu (font-size="38")) avec un title 
 En dessous, le taux d'humidité est affiché (font-size="15") avec un title "Humidité de la pièce<br>Date de valeur: #cur_humi_ValueDate#<br>Date de collecte: #cur_humi_CollectDate#"
 
 En dessous, prévoir des boutons permettant de changer de mode (Off, Confort, Confort-2, Confort-1, Eco, HorsGel)
+Au clic sur ces boutons, ne pas envoyer plusieurs fois la commande à jeedom
 L'affichage des boutons est conditionné à leur visibilité
 Le bouton qui aura son mode actif devra être dans un autre couleur
 Lors d'un changement de mode, issu du template ou issu de jeedom, le bouton en couleur devra être modifié
-Le style de ces boutons peut etre comme ceic :
+Le style de ces boutons peut etre comme ceci :
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-modes { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin:4px 6px 0 6px; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode { --c:#6c757d; display:inline-block; padding:3px 8px; font-size:12px; line-height:1.3; border:1px solid var(--c); border-radius:12px; color:var(--c); background:transparent; cursor:pointer; transition:background .2s,color .2s; }
     .eqLogic[data-eqLogic_uid="#uid#"] .hz2-mode.active { background:var(--c); color:#fff; }
@@ -118,6 +119,11 @@ Valeur du mode de derogation vacances                                           
 Id de l'action permettant de mettre le mode dérogation avec le nombre de minutes de boost  : #derog_boost_id#
 Valeur du mode de derogation boost                                                         : #derog_time_boost_cmd#
 Id de l'action permettant de mettre le mode dérogation detection de présence               : #derog_presence_id#
+
+Visibiité de l'affichage de la temperature         : Appliquer le style "display:none;#cur_temp_display#"
+Visibiité de l'affichage de la poignée confort     : Appliquer le style "display:none;#cft_temp_consigne#"
+Visibiité de l'affichage de la poignée éco         : Appliquer le style "display:none;#eco_temp_consigne#"
+Si jeedom ne valorise pas #cur_temp#", ne pas afficher l'arc de cercle avec les poignées, température courante et humidité
 
 Visibiité du bouton Off                            : Appliquer le style "display:none;#Off_display#"
 Visibiité du bouton Confort                        : Appliquer le style "display:none;#Confort_display#"
