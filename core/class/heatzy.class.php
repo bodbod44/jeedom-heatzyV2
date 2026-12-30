@@ -293,23 +293,35 @@ foreach (['00','01','02','03'] as $val) {
         $return = array();
         $return['log'] = 'heatzy';
         $return['state'] = 'nok';
+
+        // 1. Vérification du démon Python
+        $py_running = false;
         $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid';
         if (file_exists($pid_file)) {
             if (@posix_getsid(trim(file_get_contents($pid_file)))) {
-                $return['state'] = 'ok';
+                $py_running = true;
             } else {
                 shell_exec(system::getCmdSudo() . 'rm -rf ' . $pid_file . ' 2>&1 > /dev/null');
             }
         }
+
+        // 2. Vérification du démon Node.js
+        $node_running = false;
+        $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
+        if (file_exists($pid_file_node)) {
+            if (@posix_getsid(trim(file_get_contents($pid_file_node)))) {
+                $node_running = true;
+            } else {
+                shell_exec(system::getCmdSudo() . 'rm -rf ' . $pid_file_node . ' 2>&1 > /dev/null');
+            }
+        }
+
+        // Les deux démons doivent être actifs pour que l'état soit OK
+        if ($py_running && $node_running) {
+            $return['state'] = 'ok';
+        }
+
         $return['launchable'] = 'ok';
-
-        //$email = config::byKey('email', 'heatzy' , '');
-        //$password = config::byKey('password', 'heatzy' , '');
-        //$UserToken = config::byKey('UserToken', 'heatzy' , '');
-        //$ExpireToken = config::byKey('ExpireToken', 'heatzy' , '');
-        //$socketport = config::byKey('socketport', 'heatzy' , '');
-        //$uid = config::byKey('uid', 'heatzy' , '');
-
         // Force le type de connexion (API/WS) si non valorisé
         if( config::byKey('email', 'heatzy' , '') == '') {
             $return['launchable'] = 'nok';
@@ -323,11 +335,13 @@ foreach (['00','01','02','03'] as $val) {
         } elseif( strtotime( config::byKey('ExpireToken', 'heatzy' , '') ) <= time() ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Le token est expiré (relancez une synchronisation)', __FILE__);
-        } elseif( !is_numeric( config::byKey('socketport', 'heatzy' , '') ) ) {
+        } elseif( !is_numeric( config::byKey('socketport', 'heatzy' , '') ) || !is_numeric( config::byKey('socketport_node', 'heatzy' , '') ) ) {
             $return['launchable'] = 'nok';
-            $return['launchable_message'] = __('Port non numérique (le plugin va le remplacer)', __FILE__);
-            config::save('socketport'  , self::getPort()  , 'heatzy');
-            //self::getUsedPort() ;          
+            $return['launchable_message'] = __('Ports non numérique (le plugin va le remplacer)', __FILE__);
+            if( !is_numeric( config::byKey('socketport', 'heatzy' , '') ) )
+                config::save('socketport'  , self::getPort()  , 'heatzy');
+            if( !is_numeric( config::byKey('socketport_node', 'heatzy' , '') ) )
+                config::save('socketport_node'  , self::getPort()  , 'heatzy');
         } elseif( config::byKey('uid', 'heatzy' , '') == '' ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('uid non valorisé (relancez une synchronisation)', __FILE__);
@@ -360,27 +374,42 @@ foreach (['00','01','02','03'] as $val) {
      */
 //class heatzy extends eqLogic
     public static function deamon_start() {
-      	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : deamon_start...');
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : deamon_start...');
         self::deamon_stop();
-      	//sleep(1) ;
         $deamon_info = self::deamon_info();
         if ($deamon_info['launchable'] != 'ok') {
             throw new Exception(__('Veuillez vérifier la configuration', __FILE__));
         }
+
+        // --- 1. Lancement du démon Python ---
         $path = realpath(dirname(__FILE__) . '/../../resources/heatzyd');
         $cmd = system::getCmdPython3('heatzy') . " {$path}/heatzyd.py";
         $cmd .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
-        $cmd .= ' --socketport ' . config::byKey('socketport', 'heatzy', '55099' );
-        $cmd .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php'; // chemin de la callback url à modifier (voir ci-dessous)
-        $cmd .= ' --apikey ' . jeedom::getApiKey('heatzy'); // l'apikey pour authentifier les échanges suivants
+        $cmd .= ' --socketport ' . config::byKey('socketport', 'heatzy', 55099);
+        $cmd .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php';
+        $cmd .= ' --apikey ' . jeedom::getApiKey('heatzy');
         $cmd .= ' --pid ' . jeedom::getTmpFolder('heatzy') . '/deamon.pid';
-        $cmd .= ' --appid '.HttpGizwits::$HeatzyAppId ;
-        $cmd .= ' --token '.config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
-        $cmd .= ' --uid '.config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
-      
-        log::add('heatzy', 'info', 'Lancement démon');
-        log::add('heatzy', 'debug', '$cmd='.$cmd);
-        $result = exec($cmd . ' >> ' . log::getPathToLog('heatzy_daemon') . ' 2>&1 &'); // 'template_daemon' est le nom du log pour votre démon
+        $cmd .= ' --appid ' . HttpGizwits::$HeatzyAppId;
+        $cmd .= ' --token ' . config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
+        $cmd .= ' --uid ' . config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
+
+        log::add('heatzy', 'info', 'Lancement démon Python');
+        exec($cmd . ' >> ' . log::getPathToLog('heatzy_daemon') . ' 2>&1 &');
+
+        // --- 2. Lancement du démon Node.js ---
+        $path_node = realpath(dirname(__FILE__) . '/../../resources/nodejs_daemon');
+        $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
+        $cmd_node = 'node ' . $path_node . '/demon_node.js';
+        $cmd_node .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
+        $cmd_node .= ' --socketport ' . config::byKey('socketport_node', 'heatzy', 55098);
+        $cmd_node .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzyNode.php';
+        $cmd_node .= ' --apikey ' . jeedom::getApiKey('heatzy');
+        $cmd_node .= ' --pid ' . $pid_file_node;
+
+        log::add('heatzy', 'info', 'Lancement démon Node.js');
+        exec($cmd_node . ' >> ' . log::getPathToLog('heatzy_node') . ' 2>&1 &');
+
+        // --- 3. Attente du démarrage effectif des DEUX démons ---
         $i = 0;
         while ($i < 20) {
             $deamon_info = self::deamon_info();
@@ -391,10 +420,10 @@ foreach (['00','01','02','03'] as $val) {
             $i++;
         }
         if ($i >= 20) {
-            log::add('heatzy', 'error', __('Impossible de lancer le démon Heatzy, vérifiez le log', __FILE__), 'unableStartDeamon');
+            log::add('heatzy', 'error', __('Impossible de lancer les démons Heatzy (Python ou Node.js), vérifiez les logs', __FILE__), 'unableStartDeamon');
             return false;
         }
-        
+
         message::removeAll('heatzy', 'unableStartDeamon');
         return true;
     }
@@ -404,15 +433,24 @@ foreach (['00','01','02','03'] as $val) {
      */
 //class heatzy extends eqLogic
     public static function deamon_stop() {
-      
-        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid'; // ne pas modifier
+        // 1. Arrêt Python
+        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid';
         if (file_exists($pid_file)) {
             $pid = intval(trim(file_get_contents($pid_file)));
             system::kill($pid);
         }
-        system::kill('heatzyd.py'); // nom du démon à modifier
+        system::kill('heatzyd.py');
+
+        // 2. Arrêt Node.js
+        $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
+        if (file_exists($pid_file_node)) {
+            $pid = intval(trim(file_get_contents($pid_file_node)));
+            system::kill($pid);
+        }
+        system::kill('nodejs_daemon/demon_node.js');
+
         sleep(1);
-      	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : demon stoppé');
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : démons stoppés');
     }
     /**
      * @Elle reçoit donc en paramètre un tableau de valeur et se charge de l’envoyer au socket du démon qui pourra donc lire ce tableau dans la méthode read_socket().
@@ -483,6 +521,20 @@ foreach (['00','01','02','03'] as $val) {
         else{
             log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : cmd null');
         }
+    }
+    
+    
+    public static function sendToNodeDaemon($_params) {
+        $deamon_info = self::deamon_info();
+        if ($deamon_info['state'] != 'ok') {
+            throw new Exception("Le démon n'est pas démarré");
+        }
+        $_params['apikey'] = jeedom::getApiKey('heatzy');
+        $payLoad = json_encode($_params);
+        $socket = socket_create(AF_INET, SOCK_STREAM, 0);
+        socket_connect($socket, '127.0.0.1', config::byKey('socketport_node', 'heatzy', 55098));
+        socket_write($socket, $payLoad, strlen($payLoad));
+        socket_close($socket);
     }
   
   
