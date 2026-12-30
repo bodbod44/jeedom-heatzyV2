@@ -109,3 +109,21 @@ function addCmdToTable(_cmd) {
     }
     jeedom.cmd.changeType($('#table_cmd tbody tr:last'), init(_cmd.subType));
 }
+
+function printEqLogic(_eqLogic) {
+    let valeur_cloud = (_eqLogic.configuration && _eqLogic.configuration.Active_cloud) ? _eqLogic.configuration.Active_cloud : null;
+
+    if (valeur_cloud == 1) {
+        $('#voyant_statut_cloud').html('<i class="fas fa-circle" style="color: #2ecc71; font-size: 1.1em;" title="{{OK}}"></i>');
+    } else {
+        $('#voyant_statut_cloud').html('<i class="fas fa-circle" style="color: #e74c3c; font-size: 1.1em;" title="{{Erreur}}"></i>');
+    }
+  
+    let valeur_local = (_eqLogic.configuration && _eqLogic.configuration.Active_local) ? _eqLogic.configuration.Active_local : null;
+
+    if (valeur_local == 1) {
+        $('#voyant_statut_local').html('<i class="fas fa-circle" style="color: #2ecc71; font-size: 1.1em;" title="{{OK}}"></i>');
+    } else {
+        $('#voyant_statut_local').html('<i class="fas fa-circle" style="color: #e74c3c; font-size: 1.1em;" title="{{Erreur}}"></i>');
+    }
+}

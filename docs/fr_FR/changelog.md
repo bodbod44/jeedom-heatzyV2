@@ -1,3 +1,11 @@
+# 20/12/2026 (dev)
+- Ajout de la découverte des appareils locaux
+- Authentification locale
+- Demande du passcode local
+- Récdupération des états
+- Envoi des ordres de consigne
+- Récupération des Datapoint
+
 # 21/12/2026 (beta)
 - Correction du template "thermostat" pour éviter les actions répétées (un clic pouvait provoquait plusieurs appels à jeedom
 

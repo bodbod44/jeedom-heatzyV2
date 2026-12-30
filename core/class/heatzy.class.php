@@ -25,9 +25,15 @@ if( $s != 1 )
 	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
 
 /* xxxxxxxxxxx bodbod */
+$s = require_once('heatzyLocalGizwits.class.php');
+if( $s != 1 ) 
+	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
+
+/* xxxxxxxxxxx bodbod */
 $s = require_once('heatzySynchro.class.php');
 if( $s != 1 ) 
 	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
+
 
 /**
  * 
@@ -35,14 +41,240 @@ if( $s != 1 )
  *
  */
 class heatzy extends eqLogic {
+    /*
+         public static function Affiche_trame( $trame , $tab = false ) {
+       
+       $chrs = [];
+       for ($i = 0; $i<strlen($trame); $i++)    {
+         $chrs[] = ord($trame[$i]);
+         //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$i.'='.ord($trame[$i]) );
+       }
+       if( $tab )
+         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : taille='.strlen($trame).' - '.var_export( $chrs , true) );
+       else
+       	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : taille='.strlen($trame).' - '.bin2hex( $trame ) );
+       
+     }
+  
+  public static function send($s, $hex) { fwrite($s, hex2bin($hex)); return bin2hex(fread($s, 512)); }
+//$read = '000000030400009002';
+  
+  public static function frame($cmd, $payload = '') {
+    $body = "\x00" . pack('n', $cmd) . $payload;      // flag + cmd + payload
+    return "\x00\x00\x00\x03" . chr(strlen($body)) . $body;
+}
+  
+  // Fonction de remplacement du mode
+	public static function remplacerMode(string $statut, int $valeur): string {
+    $statut[0] = chr(((ord($statut[0]) & ~0x07) | $valeur) & 0xFF);
+    return $statut;
+}*/
+  
+  
+   public static function test() {
+     
+		//LocalGizwits::Cherche() ;
+     //$message = self::getConsignes('noax33KdpDsRGMJHNnvnhV') ;
+        HttpGizwits::ListerWriteFileDataPoint() ;
+     
+     return ;
+
+     
+             // Usage: php heatzy_lan.php <IP> <PASSCODE> <ACTION>
+        // Actions : confort, eco, horsgel, arret, status
+	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : test..' );
+     
+	//noax33KdpDsRGMJHNnvnhV-192.168.3.211-2cf432536348-4.1.2
+        $ip = '192.168.3.211';
+        $passcode = 'TBSYRGXOLI' ;
+        $action = 'horsgel';
+        $port = 12416;
+     
+     $mask = '01' . str_repeat('00', 11);   // bit 0 du premier octet
+	$frame = hex2bin('00000003' . '11' . '00' . '0090' . '00' . $mask . '00');
+
+        // Trames Gizwits LAN (Heatzy Pilote)
+        $frames = [
+            'confort'  => hex2bin('0000000309000093000000010100'),
+            'eco'      => hex2bin('0000000309000093000000010101'),
+            //'horsgel'  => hex2bin('0000000309000093000000010103'),
+          	//'horsgel'  => hex2bin('000000030C0000900000000101000101'),
+          	//'horsgel'  => hex2bin('00000003' . '09' . '00' . '0090' . '01' . '01' . '02'),
+          	'horsgel'  => $frame ,
+            'arret'    => hex2bin('0000000309000093000000010103'),
+            'status'   => hex2bin('000000030400009002'), // Requête lecture d'état (0x0090)
+        ];
+
+        if (!isset($frames[$action])) {
+            exit("Action invalide\n");
+        }
+
+        // Ouverture de la connexion TCP locale
+        $socket = @fsockopen($ip, $port, $errno, $errstr, 3);
+        if (!$socket) {
+            exit("Erreur connexion ($errno): $errstr\n");
+        }
+     	else
+          log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Connexion etablie' );
+
+        stream_set_timeout($socket, 2);
+     
+     	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : stream_set_timeout..' );
+     
+
+        // 1. Authentification locale avec le passcode (commande 0x0008)
+        $passLen = strlen($passcode);
+        $pktLen = 5 + $passLen; // flag(1) + cmd(2) + lenPass(2) + pass
+        $loginPacket = hex2bin('00000003') . chr($pktLen) . hex2bin('000008') . pack('n', $passLen) . $passcode;
+		self::Affiche_trame( $loginPacket ) ;    
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $loginPacket'.bin2hex($loginPacket) );
+        
+        fwrite($socket, $loginPacket);
+        $loginAck = fread($socket, 64);
+
+        // Vérification du succès du login (0x0009 avec octet de statut = 0x00)
+          /*  Retour login : 00 00 00 03 04 00 00 09 [STATUS]
+          • 00 00 00 03 : En-tête fixe du protocole (version).
+          • 04 : Longueur des octets restants de la trame (4 octets).
+          • 00 : Flag (toujours 00).
+          • 00 09 : Code de commande (User login response).
+          • [STATUS] : Code de retour de la connexion :
+              • 00 : Authentification réussie (le client est connecté et peut envoyer des commandes 0x90 / 0x93 ou des pings 0x15).
+              • 01 (ou toute valeur ≠ 00) : Échec du login (passcode invalide ou expiré).*/
+        if (strlen($loginAck) != 9 || substr( $loginAck , 0 , 8 )  != hex2bin('0000000304000009') || ord($loginAck[8]) !== 0x00) {
+            fclose($socket);
+          	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Echec authentification passcode ('.$passcode.')'.bin2hex($loginAck) );
+            //exit("Echec authentification passcode\n");          
+        }
+     	else
+       		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Authentification OK - $loginAck:'.bin2hex($loginAck).' ($passcode='.$passcode.')' );
+
+
+        usleep(100000); // Pause 100ms (100000)
+     
+     
+     $retour = self::send( $socket, '000000030400009002') ;
+     log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' :'.$retour );
+     
+        	fwrite($socket, hex2bin('000000030400009002') );
+  			usleep(200000);
+           $resp = fread($socket, 256);
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ('.ord($resp[9]).') : '.strlen($resp).'-'.bin2hex($resp) );  
+     self::Affiche_trame( $resp , true ) ; 
+     $retour2 = substr( $resp , 9 , 96 ) ;
+     self::Affiche_trame( $retour2 , true ) ; 
+     
+     $retour3 = substr_replace($retour2, hex2bin( '01' ), 0, 1);
+     self::Affiche_trame( $retour3 , true ) ; 
+     
+     $retour3 = self::remplacerMode( $retour2 , 1 ) ;
+     self::Affiche_trame( $retour3 , true ) ; 
+     
+     
+     /*
+     00 00 00 03 74              en-tête + longueur (116)
+00 00 93                    cmd 0x0093
+00 00 00 02                 sn
+01                          P0_WRITE
+00 00 00 00 00 00 00 00 00 00 00 01      flags (12 octets)
+     */
+     
+     log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : ENVOI '.'00000003740000930000000201000000000000000000000001'.bin2hex($retour3) );  
+     fwrite($socket, hex2bin('00000003740000930000000201000000000000000000000001').$retour3 );
+     $ret = fread($socket, 512);
+     
+     log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ORDRE ('.bin2hex($ret) );  
+     
+     fclose($socket);
+     return ;
+     
+     
+foreach (['00','01','02','03'] as $val) {
+    //usleep(500000);
+  $mask = '01' . str_repeat('00', 4);
+    
+  //self::Affiche_trame( '00000003'.'11'.'00'.'0090'.'01'.$mask.$val , true ) ;    
+  //echo "write $val : " . send($s, '00000003'.'11'.'00'.'0090'.'01'.$mask.$val) . "\n";
+  	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' :'."write  ".'00000003'.'11'.'00'.'0093'.'01'.$mask.$val." : " . self::send($socket, '00000003'.'11'.'00'.'0090'.'01'.$mask.$val) );
+
+  
+  
+  	/*	fwrite($socket, self::frame(0x0093, pack('N', $sn++) . "\x01" . '01') );  
+  		$resp = fread($socket, 128);
+  		usleep(100000);
+  		log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ('.ord($resp[9]).'):'.bin2hex($resp) );  */
+  
+  
+  usleep(100000);
+  
+          // 2. Envoi de la commande ou demande de statut
+     	//log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : fwrite($socket, $frames[$action])... ('.bin2hex($frames[$action]).')' );
+        	fwrite($socket, hex2bin('000000030400009002') );
+  			usleep(200000);
+           $resp = fread($socket, 128);
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : STATUS ('.ord($resp[9]).'):'.bin2hex($resp) );  
+           $modes = [0 => 'Confort', 1 => 'Eco', 2 => 'Hors-gel', 3 => 'Arret'];  
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' MODE = : '.$modes[ord($resp[9])] ?? "Inconnu ($modeByte)" );
+  
+} //for
+     
+     
+     log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' SORTIE DE BOUCLE' );
+     
+     
+     
+     
+     
+
+        // 2. Envoi de la commande ou demande de statut
+     	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : fwrite($socket, $frames[$action])... ('.bin2hex($frames[$action]).')' );
+        fwrite($socket, $frames[$action]);
+
+         // Si demande de statut, lecture de la réponse (0x0091)
+         if ($action === 'status') {
+           $resp = fread($socket, 128);
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $resp:'.$resp );
+           if (strlen($resp) >= 14) {
+             log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : strlen($resp) >= 14' );
+             // L'octet d'état du mode se trouve généralement à la fin de la trame d'état
+
+             self::Affiche_trame( $resp , false ) ;
+
+
+           $modeByte = ord(substr($resp, -1));
+           $modes = [0 => 'Confort', 1 => 'Eco', 2 => 'Hors-gel', 3 => 'Arret'];
+           //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$modes[$modeByte] ?? "Inconnu ($modeByte)" );
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : '.$modes[ord($resp[9])] ?? "Inconnu ($modeByte)" );
+           //echo $modes[$modeByte] ?? "Inconnu ($modeByte)";
+         }
+         else
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : strlen($resp) < 14' );
+       }
+      else{
+           $resp = fread($socket, 128);
+           log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $resp:'.bin2hex($resp) );
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $action='.$action );
+      }
+
+      fclose($socket);
+
+   }
+    
+    
+    
+    
+    
+    
+    
+    
     /*     * *************************Attributs****************************** */
-  //  public static $_widgetPossibility = array('custom' => true, 'custom::layout' => false);
+    //  public static $_widgetPossibility = array('custom' => true, 'custom::layout' => false);
     
     public static $_widgetPossibility = array('custom' => array(
       'visibility' => true,
       'displayName' => array('dashboard' => true, 'view' => true),
       'optionalParameters' => true,
-));
+    ));
   
     /**
      * @var $_HeatzyMode Différent mode de fonctionnement du module heatzy
@@ -59,9 +291,9 @@ class heatzy extends eqLogic {
 //class heatzy extends eqLogic
     public static function deamon_info() {
         $return = array();
-        $return['log'] = __CLASS__;
+        $return['log'] = 'heatzy';
         $return['state'] = 'nok';
-        $pid_file = jeedom::getTmpFolder(__CLASS__) . '/deamon.pid';
+        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid';
         if (file_exists($pid_file)) {
             if (@posix_getsid(trim(file_get_contents($pid_file)))) {
                 $return['state'] = 'ok';
@@ -71,37 +303,32 @@ class heatzy extends eqLogic {
         }
         $return['launchable'] = 'ok';
 
-        //$email = config::byKey('email', __CLASS__ , '');
-        //$password = config::byKey('password', __CLASS__ , '');
-        //$UserToken = config::byKey('UserToken', __CLASS__ , '');
-        //$ExpireToken = config::byKey('ExpireToken', __CLASS__ , '');
-        //$socketport = config::byKey('socketport', __CLASS__ , '');
-        //$uid = config::byKey('uid', __CLASS__ , '');
+        //$email = config::byKey('email', 'heatzy' , '');
+        //$password = config::byKey('password', 'heatzy' , '');
+        //$UserToken = config::byKey('UserToken', 'heatzy' , '');
+        //$ExpireToken = config::byKey('ExpireToken', 'heatzy' , '');
+        //$socketport = config::byKey('socketport', 'heatzy' , '');
+        //$uid = config::byKey('uid', 'heatzy' , '');
 
         // Force le type de connexion (API/WS) si non valorisé
-        if( config::byKey('API_Type',__CLASS__,'') == '' ){
-            config::save('API_Type'  , 'WS'  , 'heatzy');
-        } elseif( config::byKey('API_Type',__CLASS__,'REST') == 'REST') {
-            $return['launchable'] = 'nok';
-            $return['launchable_message'] = __('Le type de conexion n\'est pas Websocket (donc pas besoin du demon)', __FILE__);
-        } elseif( config::byKey('email', __CLASS__ , '') == '') {
+        if( config::byKey('email', 'heatzy' , '') == '') {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('L\'email du compte Heatzy n\'est pas configuré', __FILE__);
-        } elseif( config::byKey('password', __CLASS__ , '') == '') {
+        } elseif( config::byKey('password', 'heatzy' , '') == '') {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Le mot de passe du compte n\'est pas configuré', __FILE__);
-        } elseif( config::byKey('UserToken', __CLASS__ , '') == '') {
+        } elseif( config::byKey('UserToken', 'heatzy' , '') == '') {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Le token n\'a pas été récupéré (relancez une synchronisation)', __FILE__);
-        } elseif( strtotime( config::byKey('ExpireToken', __CLASS__ , '') ) <= time() ) {
+        } elseif( strtotime( config::byKey('ExpireToken', 'heatzy' , '') ) <= time() ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Le token est expiré (relancez une synchronisation)', __FILE__);
-        } elseif( !is_numeric( config::byKey('socketport', __CLASS__ , '') ) ) {
+        } elseif( !is_numeric( config::byKey('socketport', 'heatzy' , '') ) ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Port non numérique (le plugin va le remplacer)', __FILE__);
             config::save('socketport'  , self::getPort()  , 'heatzy');
             //self::getUsedPort() ;          
-        } elseif( config::byKey('uid', __CLASS__ , '') == '' ) {
+        } elseif( config::byKey('uid', 'heatzy' , '') == '' ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('uid non valorisé (relancez une synchronisation)', __FILE__);
         }
@@ -133,7 +360,7 @@ class heatzy extends eqLogic {
      */
 //class heatzy extends eqLogic
     public static function deamon_start() {
-      	log::add(__CLASS__, 'debug', __METHOD__.'(ln '.__LINE__.')'.' : deamon_start...');
+      	log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : deamon_start...');
         self::deamon_stop();
       	//sleep(1) ;
         $deamon_info = self::deamon_info();
@@ -141,18 +368,18 @@ class heatzy extends eqLogic {
             throw new Exception(__('Veuillez vérifier la configuration', __FILE__));
         }
         $path = realpath(dirname(__FILE__) . '/../../resources/heatzyd');
-        $cmd = system::getCmdPython3(__CLASS__) . " {$path}/heatzyd.py";
-        $cmd .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel(__CLASS__));
-        $cmd .= ' --socketport ' . config::byKey('socketport', __CLASS__, '55099' );
+        $cmd = system::getCmdPython3('heatzy') . " {$path}/heatzyd.py";
+        $cmd .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
+        $cmd .= ' --socketport ' . config::byKey('socketport', 'heatzy', '55099' );
         $cmd .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php'; // chemin de la callback url à modifier (voir ci-dessous)
-        $cmd .= ' --apikey ' . jeedom::getApiKey(__CLASS__); // l'apikey pour authentifier les échanges suivants
-        $cmd .= ' --pid ' . jeedom::getTmpFolder(__CLASS__) . '/deamon.pid';
+        $cmd .= ' --apikey ' . jeedom::getApiKey('heatzy'); // l'apikey pour authentifier les échanges suivants
+        $cmd .= ' --pid ' . jeedom::getTmpFolder('heatzy') . '/deamon.pid';
         $cmd .= ' --appid '.HttpGizwits::$HeatzyAppId ;
-        $cmd .= ' --token '.config::byKey('UserToken', __CLASS__, 'xxx-token-xxx');
-        $cmd .= ' --uid '.config::byKey('uid', __CLASS__, 'xxx-uid-xxx');
+        $cmd .= ' --token '.config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
+        $cmd .= ' --uid '.config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
       
-        log::add(__CLASS__, 'info', 'Lancement démon');
-        log::add(__CLASS__, 'debug', '$cmd='.$cmd);
+        log::add('heatzy', 'info', 'Lancement démon');
+        log::add('heatzy', 'debug', '$cmd='.$cmd);
         $result = exec($cmd . ' >> ' . log::getPathToLog('heatzy_daemon') . ' 2>&1 &'); // 'template_daemon' est le nom du log pour votre démon
         $i = 0;
         while ($i < 20) {
@@ -164,11 +391,11 @@ class heatzy extends eqLogic {
             $i++;
         }
         if ($i >= 20) {
-            log::add(__CLASS__, 'error', __('Impossible de lancer le démon Heatzy, vérifiez le log', __FILE__), 'unableStartDeamon');
+            log::add('heatzy', 'error', __('Impossible de lancer le démon Heatzy, vérifiez le log', __FILE__), 'unableStartDeamon');
             return false;
         }
         
-        message::removeAll(__CLASS__, 'unableStartDeamon');
+        message::removeAll('heatzy', 'unableStartDeamon');
         return true;
     }
 
@@ -178,7 +405,7 @@ class heatzy extends eqLogic {
 //class heatzy extends eqLogic
     public static function deamon_stop() {
       
-        $pid_file = jeedom::getTmpFolder(__CLASS__) . '/deamon.pid'; // ne pas modifier
+        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid'; // ne pas modifier
         if (file_exists($pid_file)) {
             $pid = intval(trim(file_get_contents($pid_file)));
             system::kill($pid);
@@ -201,7 +428,7 @@ class heatzy extends eqLogic {
           //  log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Le démon est démarre');
         }
   
-        $message['apikey'] = jeedom::getApiKey(__CLASS__);
+        $message['apikey'] = jeedom::getApiKey('heatzy');
         $message['utc_mess']   = strtotime(date('Y-m-d H:i:s') ) ;
         $message['date_mess']  = date('Y-m-d H:i:s') ;
       
@@ -236,7 +463,7 @@ class heatzy extends eqLogic {
             $message['message']['data']['attrs'] = $params['attrs'] ;
         } else if( $action == 'log_level' ){
             $message['message']['cmd'] = 'log_level' ;
-            $message['message']['log_level'] = log::convertLogLevel(log::getLogLevel(__CLASS__)) ;
+            $message['message']['log_level'] = log::convertLogLevel(log::getLogLevel('heatzy')) ;
             //$message['message']['data']['did'] = $did ;
             //$message['message']['data']['attrs'] = $params['attrs'] ;
         } else{
@@ -249,7 +476,7 @@ class heatzy extends eqLogic {
         if( isset($message['message']['cmd']) ){
             $payLoad = json_encode($message) ;
             $socket = socket_create(AF_INET, SOCK_STREAM, 0);
-            socket_connect($socket, '127.0.0.1', config::byKey('socketport', __CLASS__, '55099'));
+            socket_connect($socket, '127.0.0.1', config::byKey('socketport', 'heatzy', '55099'));
             socket_write($socket, $payLoad, strlen($payLoad));
             socket_close($socket);
         }
@@ -328,6 +555,88 @@ class heatzy extends eqLogic {
         return true ;
     }
     
+    /**
+     * @brief Fonction permettant de récupérer les infos en local ou cloud
+     */
+//class heatzy extends eqLogic
+    public function getConsignes() {
+        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
+        $LocalFirst = $this->getConfiguration('LocalFirst', true) ;
+        $done = false ;
+        
+        if( $LocalFirst == true ){
+            $done = LocalGizwits::getConsignes( $this->getLogicalId());
+        }
+        
+        if( $done == false ){
+            $done = HttpGizwits::GetConsigne( $this->getLogicalId());
+        }
+        
+        if( $done == false && $LocalFirst === false ){
+            $done = LocalGizwits::getConsignes( $this->getLogicalId());
+        }
+        
+        // Si aucun mode n'a réussi
+        if( $done == false ){
+            log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Impossible de récupérer les infos');
+            //Appel local
+        }
+        
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $done ,true) );
+        
+        return $done ;
+    }
+    
+    /**
+     * @brief Fonction permettant de donner une consigne en local ou cloud
+     */
+//class heatzy extends eqLogic
+    public function SetConsignes( $Consignes ) {
+        log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
+        $LocalFirst   = $this->getConfiguration('LocalFirst', true) ;
+        $Active_cloud = $this->getConfiguration('Active_cloud', false) ;
+                
+        $done = false ;
+        $deamon_info = self::deamon_info(); //$deamon_info['state'] == 'ok'
+        $IsOnLine = $this->getCmd(null, 'IsOnLine')->execCmd() ;
+                
+        if( $LocalFirst == true ){
+            $Result = LocalGizwits::setConsignes( $this->getLogicalId() , $Consignes ) ;
+            if( $Result != false && !isset($Result['error_message']) ){
+                $done = true ; // si appel OK
+                usleep(20000); // 20ms ; // tempo pour laisser le temps a l'API de le prendre en compte et le restituer
+                $this->updateHeatzyDid();
+            }
+        }
+
+        if( $done == false && $deamon_info['state'] == 'ok' && $Active_cloud ){
+            self::sendToDaemon( 'execute' , $this->getLogicalId() , $Consignes ) ; 
+            $done = true ; // si appel OK
+        }
+
+        if( $done == false && $Active_cloud ){
+            $Result = HttpGizwits::SetConsigne( $this->getLogicalId(), $Consignes);
+            
+            if( $Result != false && !isset($Result['error_message']) ){
+                $done = true ; // si appel OK
+                sleep(2); // tempo de 1sec pour laisser le temps a l'API de le prendre en compte et le restituer
+                $this->updateHeatzyDid();
+            }
+        }
+        
+        if( $done == false && $LocalFirst === false ){
+            $done = LocalGizwits::setConsignes( $this->getLogicalId() , $Consignes ) ;
+        }
+        
+        $this->checkAndUpdateCmd('IsOnLine', $done );
+        
+        // Si aucun mode n'a réussi
+        if( $done == false ){
+            log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Impossible d\'executer l\'action');
+            $this->setStatus('timeout','1');
+        }
+        
+    }
   
     /**
      * @brief Fonction de mise à jour du device did
@@ -340,11 +649,10 @@ class heatzy extends eqLogic {
             log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': INIT cache' );
         }
         //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : cache='.cache::byKey('Heatzy_CptError')->getValue() );
-        //if( config::byKey('API_Type','heatzy','REST') != 'REST' ){
-        //if(empty($aDevice) && config::byKey('API_Type','heatzy','REST') == 'REST' ) {
+
         if( empty($aDevice) ) {
             /// Lecture de l'etat
-            $aDevice = HttpGizwits::GetConsigne( $this->getLogicalId());
+            $aDevice = $this->getConsignes();
             if($aDevice === false) {
                 log::add('heatzy', 'warning',  __METHOD__.'(ln '.__LINE__.')'.' : impossible de se connecter à:'.HttpGizwits::$UrlGizwits);
                 $this->setStatus('timeout','1');
@@ -367,6 +675,8 @@ class heatzy extends eqLogic {
             //$this->setStatus('timeout','0');
             $this->setConfiguration('lastCommunication', date('Y-m-d H:i:s', $aDevice['updated_at']));
         }
+        
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $aDevice ,true) );
       
 
         if( $aDevice['attr']['mode'] == 'cft' ) {        /// Confort
@@ -389,7 +699,7 @@ class heatzy extends eqLogic {
         }
         else if( in_array( $aDevice['attr']['mode'] , array('u505cu6b62', 'u8212u9002', 'u7ecfu6d4e', 'u89e3u51bb') ) ) {
             /// Premiere version du module pilote (TEST)          
-          	log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Premiere version du module pilote (V1) '.$aDevice['attr']['mode'] );
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Premiere version du module pilote (V1) '.$aDevice['attr']['mode'] );
           
             if( $aDevice['attr']['mode'] == 'u8212u9002') {  /// Confort
                 $KeyMode = 'Confort';
@@ -457,6 +767,7 @@ class heatzy extends eqLogic {
                 else
                     log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Mode non trouvé dans $_HeatzyMode2 ('.$aDevice['attr']['cur_mode'].')' );
                 */
+                
       
         // Consigne de température du mode éco (eco_temp ou eco_tempH+eco_tempL selon type de module)
         // L : La température est exprimée en dixièmes de degrés
@@ -660,6 +971,129 @@ class heatzy extends eqLogic {
     }
 
     /**
+     * @brief Fonction qui permet de créer les équipements
+     * 
+     * @param tableau infos
+     */
+//class heatzy extends eqLogic
+    public static function Create_eqLogic( $aDevice , $origine ) {
+        
+        if( !isset($aDevice['did']) ){
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': did non trouvé' );
+            return false ;
+        }
+        
+        $eqLogic = eqLogic::byLogicalId( $aDevice['did'] , 'heatzy', false);
+        if (! is_object($eqLogic)) {   /// Creation des dids inexistants
+            $eqLogic = new heatzy();
+            $eqLogic->setIsVisible(1);
+            $eqLogic->setCategory('heating', 1);
+            $eqLogic->setDisplay('width', '240px');
+            $eqLogic->setDisplay('height', '300px');
+            
+            $eqLogic->setConfiguration('TypeTemplate', '0');
+            
+            $return['new']++ ;
+        }
+        else
+            $return['update']++ ;
+        
+        $eqLogic->setEqType_name('heatzy');
+        $eqLogic->setLogicalId($aDevice['did']);
+
+        if($aDevice['is_disabled'] === 'false')
+            $eqLogic->setIsEnable(0);
+        else
+            $eqLogic->setIsEnable(1);
+        
+        if (empty($aDevice['dev_alias'])){
+            if( $eqLogic->getName() == null && isset($aDevice['local_alias']) )
+                $eqLogic->setName(strtoupper($aDevice['local_alias']));
+            else
+                $eqLogic->setName(strtoupper($aDevice['mac']));
+        }
+        else
+            $eqLogic->setName($aDevice['dev_alias']);
+        
+        if(isset($aDevice['mac']))
+            $eqLogic->setConfiguration('mac',implode(':',str_split($aDevice['mac'], 2)));
+        
+        if(isset($aDevice['ip']))
+            $eqLogic->setConfiguration('ip',$aDevice['ip']);
+        
+        if(isset($aDevice['date_ip']))
+            $eqLogic->setConfiguration('date_ip',$aDevice['date_ip']);
+        
+        if(isset($aDevice['passcode']))
+            $eqLogic->setConfiguration('passcode',$aDevice['passcode']);
+        
+        if(isset($aDevice['product_name']))
+            $eqLogic->setConfiguration('product_name',$aDevice['product_name']);
+        else{
+            $tab_Devices = Synchro::LireJSON( '_Devices' ) ;
+            if( $tab_Devices !== false)
+                if( isset( $tab_Devices[ $aDevice['product_key'] ] ) )
+                    $eqLogic->setConfiguration('product_name', $tab_Devices[ $aDevice['product_key'] ]['product_name'] );
+        }
+
+        if(isset($aDevice['product_key']))
+            $eqLogic->setConfiguration('product_key',$aDevice['product_key']);
+
+        if(isset($aDevice['wifi_soft_version']))
+            $eqLogic->setConfiguration('wifi_soft_version',$aDevice['wifi_soft_version']);
+        
+        if(isset($aDevice['wifi_hard_version']))
+            $eqLogic->setConfiguration('wifi_hard_version',$aDevice['wifi_hard_version']);
+        
+        if(isset($aDevice['mcu_soft_version']))
+            $eqLogic->setConfiguration('mcu_soft_version',$aDevice['mcu_soft_version']);
+        
+        if(isset($aDevice['mcu_hard_version']))
+            $eqLogic->setConfiguration('mcu_hard_version',$aDevice['mcu_hard_version']);
+        
+        if(isset($aDevice['GAgent_version']))
+            $eqLogic->setConfiguration('GAgent_version',$aDevice['GAgent_version']);
+        
+        //if(isset($aDevice['gw_did']))
+        //    $eqLogic->setConfiguration('gw_did',$aDevice['gw_did']);
+        
+        //if(isset($aDevice['type']))
+        //    $eqLogic->setConfiguration('type',$aDevice['type']);
+    
+        /// Si connecté ou pas
+        if( $aDevice['is_online'] == 'true')
+            $eqLogic->checkAndUpdateCmd('IsOnLine', 1 );
+        else
+            $eqLogic->checkAndUpdateCmd('IsOnLine', 0 );
+        
+        /// Si connecté ou pas (local / lan)
+        if( $aDevice['is_online_local'] == 'true')
+            $eqLogic->checkAndUpdateCmd('IsOnLine_Local', 1 );
+        else
+            $eqLogic->checkAndUpdateCmd('IsOnLine_Local', 0 );
+        
+        if( !empty( $origine ) )
+            $eqLogic->setConfiguration('Active_'.$origine , true );
+      
+        $eqLogic->save();
+      
+          // A mettre après le save (car le save met le statut à 0)
+        if( $aDevice['is_online'] == 'true' ){
+            $eqLogic->setStatus('timeout','0');
+        }
+        else{
+            $eqLogic->setStatus('timeout','1');
+        }
+        
+        $eqLogic->InitCmds()  ;
+        
+        $return['eqLogic'] = $eqLogic ;
+        
+        return $return ;
+    }
+
+
+    /**
      * @brief Fonction qui permet de créer les commandes en fonction du retour de l'API
      * 
      * @param tableau retour API
@@ -677,7 +1111,7 @@ class heatzy extends eqLogic {
 
         // Si le product_key n'est pas danqs le JSON, on cherche par nom (a defaut, on considère le product_key xxxxx par défaut)
         if( $tab_Devices[$product_key]['cmds'] === null){
-        $product_name = $this->getConfiguration('product_name' , '') ;
+            $product_name = $this->getConfiguration('product_name' , '') ;
             $product_key = 'xxxxxx' ;
             foreach ($tab_Devices as $key => $cmd) {
                 if( $cmd['product_name']  == $product_name ){
@@ -948,6 +1382,14 @@ class heatzy extends eqLogic {
             } // critère
         } // foreach
         
+        $cmd = $this->getCmd(null, 'ProgOn');
+        if( is_object($cmd)){
+            $eqLogic->checkAndUpdateCmd( $cmd->getConfiguration('infoName') , $EtatProg ) ;
+            $this->toHtml('mobile');
+            $this->toHtml('dashboard');
+            $this->refreshWidget();
+        }
+        
         log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.') '.$this->getLogicalId() . ' : '.$Cpt.' taches mise a jour (sur '.count($Tasks).' tâches trouvées)');
         return $Cpt ;
     }
@@ -974,14 +1416,6 @@ class heatzy extends eqLogic {
                 log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Récupération token KO' );
                 return false ;
             }
-        }
-      
-        if( config::byKey('API_Type','heatzy','REST') != 'REST' ){ // Si WebSocket
-            /*if(  ( date("i") % 5 ) == 0 ){
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Envoi du niveau de log' ) ;
-                self::sendToDaemon( 'log_level' , '' , array() ) ;
-            }*/
-            return ;
         }
       
         sleep(30); // Ne pas interférer avec les appels à hh:mm:00
@@ -1095,7 +1529,7 @@ class heatzy extends eqLogic {
     public static function cronDaily() {
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': cronDaily' );
         
-        $aujourdhui =  strtotime( date(  "Y-m-d H:i:s" ) ) ;
+        $aujourdhui =  strtotime( date( "Y-m-d H:i:s" ) ) ;
         $cible = strtotime( "2025-07-01 00:00:00" ) ;         
         if( $aujourdhui > $cible && (date('w', $aujourdhui )) == '0' ){//0=dimanche
          
@@ -1181,7 +1615,7 @@ class heatzy extends eqLogic {
      */
 //class heatzy extends eqLogic
     public function preUpdate() {
-        
+        /*
         if ( $this->getConfiguration('dev_alias', '') != $this->getName() ) {
                     
             $aRes = HttpGizwits::SetBindingInformation($this->getLogicalId(), $this->getName());
@@ -1189,7 +1623,7 @@ class heatzy extends eqLogic {
                 log::add('heatzy', 'error',  'Impossible de se connecter à:'.HttpGizwits::$UrlGizwits);
             else                
                 $this->setConfiguration('dev_alias', $this->getName());    
-            }
+        }*/
         
     }
 

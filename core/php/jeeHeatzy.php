@@ -28,6 +28,9 @@ try {
         $eqLogic = eqLogic::byLogicalId($result['data']['did'] , 'heatzy' , false); // récup tous l'équipement heatzy
         if( $eqLogic ){
             //log::add('heatzy', 'debug', '$eqLogics : '.var_export($eqLogic, true) );
+            
+            $eqLogic->setConfiguration('lastCommunication_cloud', date('Y-m-d H:i:s') );
+            
             $result2['did'] = $result['data']['did'] ;
             $result2['updated_at'] = time() ;
             $result2['attr'] = $result['data']['attrs'] ;  

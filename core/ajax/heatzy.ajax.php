@@ -25,8 +25,12 @@ try {
 	}
 
 	ajax::init();
-  
-  	require_once dirname(__FILE__) . '/../class/heatzy.class.php';
+
+	require_once dirname(__FILE__) . '/../class/heatzy.class.php';
+
+	if (init('action') == 'test') {
+		ajax::success( heatzy::test() );
+	}
 
 	if (init('action') == 'deamon_start') {
 		ajax::success( heatzy::deamon_start() );
@@ -35,32 +39,32 @@ try {
 	if (init('action') == 'deamon_stop') {
 		ajax::success( heatzy::deamon_stop() );
 	} 
-  
+
 	if (init('action') == 'deamon_ss') {
 		ajax::success( heatzy::deamon_stop() );	
-      	ajax::success( heatzy::deamon_start() );
+		ajax::success( heatzy::deamon_start() );
 	}
-  
+
 	if (init('action') == 'getPort') {
 		ajax::success( heatzy::getPort() );	
 	} 
-  
+
 	if (init('action') == 'getUsedPort') {
 		ajax::success( heatzy::getUsedPort() );	
 	} 
-  
+
 	if (init('action') == 'SyncHeatzy') {
 		ajax::success( Synchro::SynchronizeHeatzy( true ) );
 	}
-  
+
 	if (init('action') == 'SyncheatzyByLearning') {
 		ajax::success( Synchro::SynchronizeByLearning() );
 	}
-  
+
 	if (init('action') == 'SyncheatzyUpdate') {
 		ajax::success( Synchro::MajAllCmds( init('mode') ) );
 	}
-  
+
 	if (init('action') == 'GetSchedulerList') {
 		//require_once dirname(__FILE__) . '/../class/heatzy.class.php';
 		ajax::success( HttpGizwits::GetSchedulerList(init('Did'), init('Skip'), init('Limit') ) );
@@ -70,7 +74,7 @@ try {
 		ajax::success( HttpGizwits::GetSchedulerListFull(init('Did') ) );
 	}
 	
-    if (init('action') == 'CreateScheduler') {
+	if (init('action') == 'CreateScheduler') {
 		//require_once dirname(__FILE__) . '/../class/heatzy.class.php';
 		ajax::success( HttpGizwits::CreateScheduler(init('Did'), json_decode(init('Param')) ) );
 	}
@@ -83,10 +87,10 @@ try {
 	if (init('action') == 'DeleteScheduler') {
 		//require_once dirname(__FILE__) . '/../class/heatzy.class.php';
 		ajax::success( HttpGizwits::DeleteScheduler(init('Did'), init('Id') ) );
-    }
+	}
 
-    throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . init('action'));
-    /*     * *********Catch exeption*************** */
+	throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . init('action'));
+	/*     * *********Catch exeption*************** */
 } catch (Exception $e) {
 	if (version_compare(jeedom::version(), '4.4', '>=')) {
 		ajax::error(displayException($e), $e->getCode());
