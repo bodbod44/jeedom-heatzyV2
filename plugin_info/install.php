@@ -150,11 +150,6 @@ function heatzy_update() {
         $cmd = $eqLogic->getCmd(null, 'Confort-1'); if (is_object($cmd)){ $cmd->setName(__('Mode Confort-1', __FILE__)) ; $cmd->save(); }
         $cmd = $eqLogic->getCmd(null, 'Confort-2'); if (is_object($cmd)){ $cmd->setName(__('Mode Confort-2', __FILE__)) ; $cmd->save(); }
        
-        // Abandon du template l3flo - mettre 1 (template bodbod) si vide ou 0 (l3flo)
-        if( $eqLogic->getConfiguration('TypeTemplate', '1') == '1' ){
-            $eqLogic->setConfiguration('TypeTemplate', '0');
-            $eqLogic->save() ;
-        }
         // Le template jeedom devient le 1
         if( $eqLogic->getConfiguration('TypeTemplate', 'x') == '2' ){
             //$eqLogic->setConfiguration('TypeTemplate', '1');

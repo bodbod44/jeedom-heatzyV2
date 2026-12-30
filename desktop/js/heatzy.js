@@ -72,6 +72,7 @@ function addCmdToTable(_cmd) {
     var class_inutile = '' ;
     if ( init(_cmd.logicalId) == 'IsOnLine' ||
          init(_cmd.logicalId) == 'mode' ||
+         init(_cmd.logicalId) == 'CurMode' ||
          init(_cmd.logicalId) == 'ProgOn' ||
          init(_cmd.logicalId) == 'ProgOff' ||
          init(_cmd.logicalId) == 'LockOn' ||
@@ -82,8 +83,9 @@ function addCmdToTable(_cmd) {
          init(_cmd.logicalId) == 'derog_time_vacances' ||
          init(_cmd.logicalId) == 'derog_time_boost' ||
          init(_cmd.logicalId) == 'cur_power' ||
-		 init(_cmd.logicalId) == 'cur_current' ||
-		 init(_cmd.logicalId) == 'cur_voltage'
+         init(_cmd.logicalId) == 'cur_current' ||
+         init(_cmd.logicalId) == 'cur_voltage'
+
        )
         class_inutile = 'class_ExclureBodbod' ;
     if ( init(_cmd.logicalId) != 'refresh')
