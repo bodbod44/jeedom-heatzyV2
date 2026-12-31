@@ -45,8 +45,8 @@ try {
 		ajax::success( heatzy::deamon_start() );
 	}
 
-	if (init('action') == 'getPort') {
-		ajax::success( heatzy::getPort() );	
+	if (init('action') == 'getUnusedPort') {
+		ajax::success( heatzy::getUnusedPort() );	
 	} 
 
 	if (init('action') == 'getUsedPort') {

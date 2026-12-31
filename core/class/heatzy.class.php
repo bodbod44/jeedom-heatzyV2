@@ -275,6 +275,8 @@ foreach (['00','01','02','03'] as $val) {
       'displayName' => array('dashboard' => true, 'view' => true),
       'optionalParameters' => true,
     ));
+    
+    //public static $_encryptConfigKey = array('password', 'apiKey');
   
     /**
      * @var $_HeatzyMode Différent mode de fonctionnement du module heatzy
@@ -296,7 +298,7 @@ foreach (['00','01','02','03'] as $val) {
 
         // 1. Vérification du démon Python
         $py_running = false;
-        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid';
+        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon_cloud.pid';
         if (file_exists($pid_file)) {
             if (@posix_getsid(trim(file_get_contents($pid_file)))) {
                 $py_running = true;
@@ -320,6 +322,8 @@ foreach (['00','01','02','03'] as $val) {
         if ($py_running && $node_running) {
             $return['state'] = 'ok';
         }
+        $return['py_running']    = $py_running;
+        $return['$node_running'] = $$node_running;
 
         $return['launchable'] = 'ok';
         // Force le type de connexion (API/WS) si non valorisé
@@ -335,13 +339,13 @@ foreach (['00','01','02','03'] as $val) {
         } elseif( strtotime( config::byKey('ExpireToken', 'heatzy' , '') ) <= time() ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Le token est expiré (relancez une synchronisation)', __FILE__);
-        } elseif( !is_numeric( config::byKey('socketport', 'heatzy' , '') ) || !is_numeric( config::byKey('socketport_node', 'heatzy' , '') ) ) {
+        } elseif( !is_numeric( config::byKey('socketport_cloud', 'heatzy' , '') ) || !is_numeric( config::byKey('socketport_node', 'heatzy' , '') ) ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('Ports non numérique (le plugin va le remplacer)', __FILE__);
-            if( !is_numeric( config::byKey('socketport', 'heatzy' , '') ) )
-                config::save('socketport'  , self::getPort()  , 'heatzy');
+            if( !is_numeric( config::byKey('socketport_cloud', 'heatzy' , '') ) )
+                config::save('socketport_cloud'  , self::getUnusedPort()  , 'heatzy');
             if( !is_numeric( config::byKey('socketport_node', 'heatzy' , '') ) )
-                config::save('socketport_node'  , self::getPort()  , 'heatzy');
+                config::save('socketport_node'  , self::getUnusedPort()  , 'heatzy');
         } elseif( config::byKey('uid', 'heatzy' , '') == '' ) {
             $return['launchable'] = 'nok';
             $return['launchable_message'] = __('uid non valorisé (relancez une synchronisation)', __FILE__);
@@ -383,15 +387,15 @@ foreach (['00','01','02','03'] as $val) {
 
         // --- 1. Lancement du démon Python ---
         $path = realpath(dirname(__FILE__) . '/../../resources/heatzyd');
-        $cmd = system::getCmdPython3('heatzy') . " {$path}/heatzyd.py";
-        $cmd .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
-        $cmd .= ' --socketport ' . config::byKey('socketport', 'heatzy', 55099);
-        $cmd .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php';
-        $cmd .= ' --apikey ' . jeedom::getApiKey('heatzy');
-        $cmd .= ' --pid ' . jeedom::getTmpFolder('heatzy') . '/deamon.pid';
-        $cmd .= ' --appid ' . HttpGizwits::$HeatzyAppId;
-        $cmd .= ' --token ' . config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
-        $cmd .= ' --uid ' . config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
+        $cmd = system::getCmdPython3('heatzy') . " {$path}/heatzyd_cloud.py";
+        $cmd .= ' --loglevel '    . log::convertLogLevel(log::getLogLevel('heatzy'));
+        $cmd .= ' --socketport '  . config::byKey('socketport_cloud', 'heatzy', 55099);
+        $cmd .= ' --callback '    . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php';
+        $cmd .= ' --apikey '      . jeedom::getApiKey('heatzy');
+        $cmd .= ' --pid '         . jeedom::getTmpFolder('heatzy') . '/deamon_cloud.pid';
+        $cmd .= ' --appid '       . HttpGizwits::$HeatzyAppId;
+        $cmd .= ' --token '       . config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
+        $cmd .= ' --uid '         . config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
 
         log::add('heatzy', 'info', 'Lancement démon Python');
         exec($cmd . ' >> ' . log::getPathToLog('heatzy_daemon') . ' 2>&1 &');
@@ -434,12 +438,12 @@ foreach (['00','01','02','03'] as $val) {
 //class heatzy extends eqLogic
     public static function deamon_stop() {
         // 1. Arrêt Python
-        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon.pid';
+        $pid_file = jeedom::getTmpFolder('heatzy') . '/deamon_cloud.pid';
         if (file_exists($pid_file)) {
             $pid = intval(trim(file_get_contents($pid_file)));
             system::kill($pid);
         }
-        system::kill('heatzyd.py');
+        system::kill('heatzyd_cloud.py');
 
         // 2. Arrêt Node.js
         $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
@@ -514,7 +518,7 @@ foreach (['00','01','02','03'] as $val) {
         if( isset($message['message']['cmd']) ){
             $payLoad = json_encode($message) ;
             $socket = socket_create(AF_INET, SOCK_STREAM, 0);
-            socket_connect($socket, '127.0.0.1', config::byKey('socketport', 'heatzy', '55099'));
+            socket_connect($socket, '127.0.0.1', config::byKey('socketport_cloud', 'heatzy', '55099'));
             socket_write($socket, $payLoad, strlen($payLoad));
             socket_close($socket);
         }
@@ -542,15 +546,22 @@ foreach (['00','01','02','03'] as $val) {
     /**
      * @brief Fonction qui permet de fournir un port non utilisé pour le demon
      */  
-    public static function getPort(){
-        $port = 55000;
-        $max_port = 55150;
-        while($port <= $max_port){
+    public static function getUnusedPort(): ?int 
+    {
+        $ports = range(55000, 55150);
+        shuffle($ports);
+
+        foreach ($ports as $port) {
             $connection = @fsockopen('localhost', $port);
-            if (!is_resource($connection))
-                return $port; 
-            $port++;
+            
+            if (!is_resource($connection)) {
+                return $port;
+            }
+            
+            fclose($connection);
         }
+
+        return null; // Retourne null si aucun port n'est libre
     }
   
       /**

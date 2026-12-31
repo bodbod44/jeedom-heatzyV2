@@ -336,7 +336,7 @@ class HttpGizwits {
                     'X-Gizwits-Application-Id: '.self::$HeatzyAppId,
                     'X-Gizwits-User-token: '.$UserToken
             ),
-            CURLOPT_URL => self::$UrlGizwits.'/app/devices/'.$Did.'/scheduler?limit='.$Limit.'&amp;skip='.$Skip,
+            CURLOPT_URL => self::$UrlGizwits.'/app/devices/'.rawurlencode($Did).'/scheduler?limit='.(int)$Limit.'&skip='.(int)$Skip,
             CURLOPT_RETURNTRANSFER => 1,
             CURLOPT_TIMEOUT => config::byKey('Timeout_value','heatzy',self::$Default_Timeout )
         );

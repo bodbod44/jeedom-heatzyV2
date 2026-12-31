@@ -24,7 +24,7 @@ if (!isConnect()) {
 ?>
 <form class="form-horizontal">
     <fieldset>
-          <legend><i class="fa fa-list-ul"></i>{{Général}}</legend>
+        <legend><i class="fa fa-list-ul"></i>{{Compte Heatzy}}</legend>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Email}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Email du compte heatzy)}}"></i></sup></label>
             <div class="col-lg-6">
@@ -46,7 +46,7 @@ if (!isConnect()) {
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Token}}</label>
             <div class="col-lg-6">
-            <?=config::byKey('UserToken','heatzy','');?>
+            <?= htmlspecialchars(substr(config::byKey('UserToken','heatzy',''), 0, 11).str_repeat('*',11) ) ?>
             </div>
         </div>
         <div class="form-group">
@@ -55,12 +55,31 @@ if (!isConnect()) {
             <?=config::byKey('ExpireToken','heatzy','');?>
             </div>
         </div>
-        <div class="form-group" id="socketport">
-            <label class="col-lg-4 control-label">{{Port demon}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
+    </fieldset>
+    
+    <fieldset>
+        <legend><i class="fa fa-list-ul"></i>{{Demon Cloud}}</legend>
+        <div class="form-group" id="socketport_cloud">
+            <label class="col-lg-4 control-label">{{Port demon cloud}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon cloud.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
             <div class="col-lg-6">
-                <input type="text" class="configKey form-control" data-l1key="socketport" style="width:100px;" />
+                <input type="text" class="configKey form-control" data-l1key="socketport_cloud" style="width:100px;" />
             </div>
-        </div>
+        </div>        
+    </fieldset>
+    
+    <fieldset>
+        <legend><i class="fa fa-list-ul"></i>{{Demon Local (LAN)}}</legend>
+        <div class="form-group" id="socketport_cloud">
+            <label class="col-lg-4 control-label">{{Port demon local}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon local.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
+            <div class="col-lg-6">
+                <input type="text" class="configKey form-control" data-l1key="socketport_node" style="width:100px;" />
+            </div>
+        </div>        
+    </fieldset>
+    
+    <fieldset>
+        <legend><i class="fa fa-list-ul"></i>{{API}}</legend>
+        
         <div class="form-group" id="Timeout_value">
             <label class="col-lg-4 control-label">{{Timeout sur les connexions euapi.gizwits.com}}</label>
             <div class="col-lg-6">             
@@ -99,8 +118,11 @@ if (!isConnect()) {
                     <option value="30">30 min</option>
                 </select>
             </div>
-        </div>
- 
+        </div>        
+    </fieldset>
+    
+    <fieldset>
+          <legend><i class="fa fa-list-ul"></i>{{Actions}}</legend>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{TEST}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{TEST}}"></i></sup></label>
             <div class="col-lg-2">
@@ -386,12 +408,12 @@ function AppelAJAXStart() {
 }
 
 
-function getPort() {
+function getUnusedPort() {
             $.ajax({// fonction permettant de faire de l'ajax
                 type: "POST", // méthode de transmission des données au fichier php
                 url: "plugins/heatzy/core/ajax/heatzy.ajax.php", // url du fichier php
                 data: {
-                    action: "getPort",
+                    action: "getUnusedPort",
                 },
                 dataType: 'json',
                 global: false,
@@ -441,8 +463,8 @@ function getUsedPort() {
 
 
 $('a#bt_savePluginConfig').on('click', function() { 
-  //  val = $('input[data-l1key="socketport"]').setvalue('999') ;
-  //  val = $('.eqLogicAttr[data-l1key="socketport"]').value() ;
+  //  val = $('input[data-l1key="socketport_cloud"]').setvalue('999') ;
+  //  val = $('.eqLogicAttr[data-l1key="socketport_cloud"]').value() ;
   //alert('-' + val) ;
 });
 
@@ -451,13 +473,13 @@ $('a#bt_savePluginConfig').on('click', function() {
 $('[data-l1key="API_Type"]').on('change',function(){
 	//alert( $('select[data-l1key="API_Type"]').value() ) ;
   if( $('select[data-l1key="API_Type"]').value() == "WS" ){
-    $('div[id="socketport"]'   ).attr('style', 'display:xxx;') ;
+    $('div[id="socketport_cloud"]'   ).attr('style', 'display:xxx;') ;
 	$('div[id="Timeout_value"]').attr('style', 'display:none;') ;
     $('div[id="Freq_value"]'   ).attr('style', 'display:none;') ;
     $('div[id="Freq_status"]'  ).attr('style', 'display:none;') ;
   }
   else{
-    $('div[id="socketport"]'   ).attr('style', 'display:none;') ;
+    $('div[id="socketport_cloud"]'   ).attr('style', 'display:none;') ;
 	$('div[id="Timeout_value"]').attr('style', 'display:xxx;') ;
     $('div[id="Freq_value"]'   ).attr('style', 'display:xxx;') ;
     $('div[id="Freq_status"]'  ).attr('style', 'display:xxx;') ;

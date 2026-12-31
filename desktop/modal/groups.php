@@ -47,7 +47,7 @@ else{
     echo '<ul>'  ;
     foreach ($resultGetGroups as $group) {
         //array ( 0 => array ( 'remark' => '', 'gw_did' => NULL, 'multicast_id' => '', 'updated_at' => '2026-04-26T09:00:23Z', 'created_at' => '2026-04-26T09:00:23Z', 'verbose_name' => '', 'id' => '69edd4278fbe271c3357119c', 'product_key' => '', 'group_name' => 'Mon Groupe', ), )
-        echo '<li><b>'.$group['group_name'].'</b> ('.$group['id'].') - updated_at:'.$group['updated_at'].'</li>'  ;
+        echo '<li><b>'.htmlspecialchars($group['group_name'], ENT_QUOTES, 'UTF-8').'</b> ('.htmlspecialchars($group['id'], ENT_QUOTES, 'UTF-8').') - updated_at:'.htmlspecialchars($group['updated_at'], ENT_QUOTES, 'UTF-8').'</li>'  ;
 
         $result_GetDidByGroup = HttpGizwits::GetDidByGroup( $group['id'] ) ;
         if( $resultGetGroups === false ){
@@ -57,7 +57,7 @@ else{
             echo '<ul>'  ;
             foreach ($result_GetDidByGroup as $did) {
                 //"did": "Eq7LnhD4ajkzYpNMFYczVz","verbose_name": "Pilote_Soc","type": "normal","dev_alias": "Chauff Chambre4 Parents","product_key": "b9a67b6ce24b437d9794103fd317e627"
-                echo '<li><b>'.$did['dev_alias'].'</b> ('.$did['did'].') - Type : '.$did['verbose_name'].'</li>'  ;
+                echo '<li><b>'.htmlspecialchars($did['dev_alias'], ENT_QUOTES, 'UTF-8').'</b> ('.htmlspecialchars($did['did'], ENT_QUOTES, 'UTF-8').') - Type : '.htmlspecialchars($did['verbose_name'], ENT_QUOTES, 'UTF-8').'</li>'  ;
             }
             echo '</ul>'  ;
         }
