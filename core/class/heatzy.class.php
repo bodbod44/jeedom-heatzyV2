@@ -322,8 +322,8 @@ foreach (['00','01','02','03'] as $val) {
         if ($py_running && $node_running) {
             $return['state'] = 'ok';
         }
-        $return['py_running']    = $py_running;
-        $return['$node_running'] = $$node_running;
+        $return['py_running']   = $py_running;
+        $return['node_running'] = $node_running;
 
         $return['launchable'] = 'ok';
         // Force le type de connexion (API/WS) si non valorisé
@@ -534,6 +534,7 @@ foreach (['00','01','02','03'] as $val) {
             throw new Exception("Le démon n'est pas démarré");
         }
         $_params['apikey'] = jeedom::getApiKey('heatzy');
+        $_params['action'] = 'discover' ;
         $payLoad = json_encode($_params);
         $socket = socket_create(AF_INET, SOCK_STREAM, 0);
         socket_connect($socket, '127.0.0.1', config::byKey('socketport_node', 'heatzy', 55098));

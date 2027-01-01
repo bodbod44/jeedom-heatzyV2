@@ -2,6 +2,7 @@ const fs = require('fs');
 const net = require('net');
 const http = require('http');
 const https = require('https');
+const { discover } = require("@heatzy/local");
 
 // 1. Récupération des arguments passés par Jeedom (--loglevel, --socketport, etc.)
 const args = {};
@@ -84,30 +85,49 @@ const server = net.createServer((socket) => {
 
     socket.on('data', (chunk) => {
         buffer += chunk.toString();
+        
+        // On vérifie si le message est complet (ex: terminé par un saut de ligne)
+        //if (!buffer.endsWith('\n')) return;
+        // Traitement si synchrone
+        //socket.end({ cmd: 'fin' });
     });
 
-    socket.on('end', () => {
+    socket.on('end', async () => {
         if (!buffer) return;
+
+        let message;
         try {
-            const message = JSON.parse(buffer);
-
-            // Vérification de sécurité avec l'API Key Jeedom
-            if (message.apikey !== API_KEY) {
-                log('warning', 'Message rejeté : API Key invalide');
-                return;
-            }
-
-            log('debug', `Ordre reçu de Jeedom : ${JSON.stringify(message)}`);
-
-            // --- TRAITEMENT DES COMMANDES REÇUES DE JEEDOM ---
-            if (message.action === 'stop') {
-                shutdown();
-            } else {
-                // Ajoutez ici votre logique métier (ex: piloter un appareil, interroger une API...)
-            }
-
+            message = JSON.parse(buffer);
         } catch (err) {
             log('error', `Erreur de décodage JSON sur le socket : ${err.message}`);
+            return;
+        }
+
+        // Vérification de sécurité avec l'API Key Jeedom
+        if (message.apikey !== API_KEY) {
+            log('warning', 'Message rejeté : API Key invalide');
+            return;
+        }
+
+        // Ne pas écrire la clé API dans les logs
+        const { apikey, ...ordre } = message;
+        log('debug', `Ordre reçu de Jeedom : ${JSON.stringify(ordre)}`);
+
+        try {
+            if (message.action === 'discover') {
+                const devices = await discover();
+                for (const device of devices) {
+                    log('info', `Module trouvé : ${device.ip} ${device.id} ${device.product}`);
+                }
+                // Réponse synchrone directement sur le même socket
+                sendToJeedom({ cmd: 'discover', devices });
+            } else if (message.action === 'stop') {
+                shutdown();
+            } else {
+                log('warning', `Action inconnue : ${message.action}`);
+            }
+        } catch (err) {
+            log('error', `Erreur pendant l'action "${message.action}" : ${err.message}`);
         }
     });
 
@@ -119,7 +139,7 @@ const server = net.createServer((socket) => {
 server.listen(SOCKET_PORT, '127.0.0.1', () => {
     log('info', `Serveur Socket en écoute sur 127.0.0.1:${SOCKET_PORT}`);
     // Optionnel : notifier Jeedom que le démon Node est prêt
-    sendToJeedom({ event: 'daemon_started' });
+    sendToJeedom({ cmd: 'daemon_started' });
 });
 
 server.on('error', (err) => {

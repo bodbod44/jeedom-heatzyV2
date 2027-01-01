@@ -13,6 +13,7 @@ try {
     }
   
     $mess_recu = trim( stripslashes( file_get_contents("php://input") ) , '"') ; // enleve les \" et les " de début/fin
+    
     $result = json_decode($mess_recu, true); // JSON->Tableau
 
     if (!is_array($result)) {
@@ -36,12 +37,12 @@ try {
             $result2['attr'] = $result['data']['attrs'] ;  
           
             switch( $result['cmd'] ){
-              case 's2c_noti': // Notification de changement de datapoint
+                case 's2c_noti': // Notification de changement de datapoint
                     //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.'): s2c_noti' );   
                     $eqLogic->updateHeatzyDid( $result2 , false) ;
                     //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.'): s2c_noti2' );  
                     break;
-              case 's2c_raw': // Notification de changement de datapoint
+                case 's2c_raw': // Notification de changement de datapoint
                     //$eqLogic->updateHeatzyDid( $result , false) ;
                     // Ajouter des clés dans un tabl : function array_combine(array $keys, array $values): array
                     log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.'): *** Décode raw pour pilote_pro ****' );
@@ -82,7 +83,7 @@ try {
                     
                     break;
                 default:
-                    log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' Retour du demon : cmd gizwits inconnu = '.var_export($result, true) );
+                    log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' Retour du demon : cmd gizwits inconnue = '.var_export($result, true) );
                     break;
             }
         }

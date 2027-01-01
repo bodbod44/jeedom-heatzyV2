@@ -21,10 +21,12 @@ if (!isConnect()) {
     include_file('desktop', '404', 'php');
     die();
 }
+
+$deamon_info = heatzy::deamon_info();
 ?>
 <form class="form-horizontal">
     <fieldset>
-        <legend><i class="fa fa-list-ul"></i>{{Compte Heatzy}}</legend>
+        <legend><i class="fa fa-list-ul"></i>{{Communication Cloud}}</legend>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Email}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Email du compte heatzy)}}"></i></sup></label>
             <div class="col-lg-6">
@@ -55,26 +57,48 @@ if (!isConnect()) {
             <?=config::byKey('ExpireToken','heatzy','');?>
             </div>
         </div>
-    </fieldset>
-    
-    <fieldset>
-        <legend><i class="fa fa-list-ul"></i>{{Demon Cloud}}</legend>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Statut du démon cloud}}</label>
+            <div class="col-lg-6">
+                <?php
+                //$deamon_info = heatzy::deamon_info();
+                if (isset($deamon_info['py_running']) && $deamon_info['py_running'] ) {
+                    echo '<span class="label label-success" style="font-size:1em;">{{OK}}</span>';
+                } else {
+                    echo '<span class="label label-danger" style="font-size:1em;">{{NOK}}</span>';
+                }
+                ?>
+            </div>
+        </div>
         <div class="form-group" id="socketport_cloud">
             <label class="col-lg-4 control-label">{{Port demon cloud}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon cloud.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
             <div class="col-lg-6">
-                <input type="text" class="configKey form-control" data-l1key="socketport_cloud" style="width:100px;" />
+              <input type="text" class="configKey form-control" data-l1key="socketport_cloud" style="width:100px;" />
             </div>
-        </div>        
+        </div>
     </fieldset>
     
     <fieldset>
         <legend><i class="fa fa-list-ul"></i>{{Demon Local (LAN)}}</legend>
+            <div class="form-group">
+                <label class="col-lg-4 control-label">{{Statut du démon local}}</label>
+                <div class="col-lg-6">
+                    <?php
+                    //$deamon_info = heatzy::deamon_info();
+                    if (isset($deamon_info['node_running']) && $deamon_info['node_running'] ) {
+                        echo '<span class="label label-success" style="font-size:1em;">{{OK}}</span>';
+                    } else {
+                        echo '<span class="label label-danger" style="font-size:1em;">{{NOK}}</span>';
+                    }
+                    ?>
+                </div>
+            </div>
         <div class="form-group" id="socketport_cloud">
             <label class="col-lg-4 control-label">{{Port demon local}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon local.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
             <div class="col-lg-6">
                 <input type="text" class="configKey form-control" data-l1key="socketport_node" style="width:100px;" />
             </div>
-        </div>        
+        </div>
     </fieldset>
     
     <fieldset>
@@ -122,7 +146,7 @@ if (!isConnect()) {
     </fieldset>
     
     <fieldset>
-          <legend><i class="fa fa-list-ul"></i>{{Actions}}</legend>
+        <legend><i class="fa fa-list-ul"></i>{{Actions}}</legend>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{TEST}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{TEST}}"></i></sup></label>
             <div class="col-lg-2">
