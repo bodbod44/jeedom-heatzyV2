@@ -31,7 +31,17 @@ class heatzyCmd extends cmd {
       
         if ($this->getLogicalId() == 'refresh') {
 
-            $this->getEqLogic()->updateHeatzyDid();
+          
+            //$this->getEqLogic()->sendToNodeDaemon( array('cmd' => 'getconsigne') );             // rend la main aussitôt
+            
+            $this->getEqLogic()->getConsignes() ;
+          
+          
+          
+          
+            //$this->getEqLogic()->updateHeatzyDid();
+              
+              
             //Synchro::StatsHeatzy( true );
             //Synchro::StatsMessage();
             

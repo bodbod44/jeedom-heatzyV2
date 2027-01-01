@@ -25,9 +25,9 @@ if( $s != 1 )
 	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
 
 /* xxxxxxxxxxx bodbod */
-$s = require_once('heatzyLocalGizwits.class.php');
+/*$s = require_once('heatzyLocalGizwits.class.php');
 if( $s != 1 ) 
-	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);
+	log::add('heatzy', 'error', __METHOD__.'(ln '.__LINE__.')'.' : error require_once='.$s);*/
 
 /* xxxxxxxxxxx bodbod */
 $s = require_once('heatzySynchro.class.php');
@@ -403,7 +403,8 @@ foreach (['00','01','02','03'] as $val) {
         // --- 2. Lancement du démon Node.js ---
         $path_node = realpath(dirname(__FILE__) . '/../../resources/nodejs_daemon');
         $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
-        $cmd_node = 'node ' . $path_node . '/demon_node.js';
+        //$cmd_node = 'node ' . $path_node . '/demon_node.js';
+      	$cmd_node = 'TZ=' . escapeshellarg(config::byKey('timezone', 'core', 'Europe/Paris')) . ' node ' . $path_node . '/demon_node.js';
         $cmd_node .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
         $cmd_node .= ' --socketport ' . config::byKey('socketport_node', 'heatzy', 55098);
         $cmd_node .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzyNode.php';
@@ -463,8 +464,8 @@ foreach (['00','01','02','03'] as $val) {
     public static function sendToDaemon( $action , $did , $params) {
         if($action != 'stop'){ // sinon risque de boucle avec info
             $deamon_info = self::deamon_info();
-          if ($deamon_info['state'] != 'ok') {
-              throw new Exception("Le démon n'est pas démarré");
+          if ($deamon_info['py_running'] != 'ok') {
+              throw new Exception("Le démon cloud n'est pas démarré");
           }
           //else
           //  log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Le démon est démarre');
@@ -528,18 +529,54 @@ foreach (['00','01','02','03'] as $val) {
     }
     
     
-    public static function sendToNodeDaemon($_params) {
+    public static function sendToNodeDaemon($_params, $_sync = false, $_timeout = 10) {
         $deamon_info = self::deamon_info();
-        if ($deamon_info['state'] != 'ok') {
-            throw new Exception("Le démon n'est pas démarré");
+        if ($deamon_info['node_running'] != 'ok') {
+            throw new Exception("Le démon node n'est pas démarré");
         }
         $_params['apikey'] = jeedom::getApiKey('heatzy');
-        $_params['action'] = 'discover' ;
+        $_params['sync']   = (bool) $_sync;
         $payLoad = json_encode($_params);
-        $socket = socket_create(AF_INET, SOCK_STREAM, 0);
-        socket_connect($socket, '127.0.0.1', config::byKey('socketport_node', 'heatzy', 55098));
-        socket_write($socket, $payLoad, strlen($payLoad));
-        socket_close($socket);
+
+        $socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
+        socket_set_option($socket, SOL_SOCKET, SO_RCVTIMEO, array('sec' => $_timeout, 'usec' => 0));
+
+        try {
+            if (!@socket_connect($socket, '127.0.0.1', config::byKey('socketport_node', 'heatzy', 55098))) {
+                throw new Exception("Connexion au démon impossible : " . socket_strerror(socket_last_error($socket)));
+            }
+            if (socket_write($socket, $payLoad, strlen($payLoad)) === false) {
+                throw new Exception("Envoi au démon impossible : " . socket_strerror(socket_last_error($socket)));
+            }
+            // Ferme uniquement le sens écriture : Node reçoit 'end', PHP peut encore lire
+            socket_shutdown($socket, 1);
+
+            $response = '';
+            while (true) {
+                $chunk = @socket_read($socket, 4096);
+                if ($chunk === false) {
+                    throw new Exception("Pas de réponse du démon : " . socket_strerror(socket_last_error($socket)));
+                }
+                if ($chunk === '') break; // Node a fermé : réponse complète
+                $response .= $chunk;
+            }
+        } finally {
+            socket_close($socket);
+        }
+
+        //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' $response :'.$response );
+        
+        $result = json_decode($response, true);
+        if (!is_array($result) || $result['state'] !== 'ok') {
+            //throw new Exception("Erreur démon : " . ($result['result'] ?? 'réponse invalide'));
+            return false ;
+        }
+        else{
+            if( $_sync )
+                return $result['result'] ?? false;
+            else
+                return true;
+        }
     }
   
   
@@ -596,7 +633,7 @@ foreach (['00','01','02','03'] as $val) {
             log::add('heatzy', 'warning', __METHOD__.'(ln '.__LINE__.')'.' : impossible de se connecter a: '.HttpGizwits::$UrlGizwits);
             return false;
         }
-        log::add('heatzy', 'debug',  '$aResult :'.var_export($aResult, true));
+        //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' $aResult :'.var_export($aResult, true));
          
         $TokenExpire = date('Y-m-d H:i:s', $aResult['expire_at']);
         $UserToken = $aResult['token'];
@@ -626,18 +663,25 @@ foreach (['00','01','02','03'] as $val) {
     public function getConsignes() {
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
         $LocalFirst = $this->getConfiguration('LocalFirst', true) ;
+        $deamon_info = self::deamon_info(); //$deamon_info['state'] == 'ok'
         $done = false ;
         
-        if( $LocalFirst == true ){
-            $done = LocalGizwits::getConsignes( $this->getLogicalId());
+        if( $LocalFirst == true && $deamon_info['node_running'] ){
+            $Consignes['cmd'] = 'getconsigne' ;
+            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ; ;
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ; ;
+            $done = self::sendToNodeDaemon($Consignes, false ) ;
         }
         
         if( $done == false ){
             $done = HttpGizwits::GetConsigne( $this->getLogicalId());
         }
         
-        if( $done == false && $LocalFirst === false ){
-            $done = LocalGizwits::getConsignes( $this->getLogicalId());
+        if( $done == false && $deamon_info['node_running'] ){
+            $Consignes['cmd'] = 'getconsigne' ;
+            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ; ;
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ; ;
+            $done = self::sendToNodeDaemon($Consignes, false ) ;
         }
         
         // Si aucun mode n'a réussi
@@ -664,16 +708,15 @@ foreach (['00','01','02','03'] as $val) {
         $deamon_info = self::deamon_info(); //$deamon_info['state'] == 'ok'
         $IsOnLine = $this->getCmd(null, 'IsOnLine')->execCmd() ;
                 
-        if( $LocalFirst == true ){
-            $Result = LocalGizwits::setConsignes( $this->getLogicalId() , $Consignes ) ;
-            if( $Result != false && !isset($Result['error_message']) ){
-                $done = true ; // si appel OK
-                usleep(20000); // 20ms ; // tempo pour laisser le temps a l'API de le prendre en compte et le restituer
-                $this->updateHeatzyDid();
-            }
+        if( $LocalFirst == true && $deamon_info['node_running'] ){
+            $Consignes['command'] = $Consignes['attrs'] ;
+            $Consignes['cmd'] = 'setconsigne' ;
+            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ;
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ;
+            $done = self::sendToNodeDaemon( $Consignes, false ) ; // asynchrone. retour vers le callback
         }
 
-        if( $done == false && $deamon_info['state'] == 'ok' && $Active_cloud ){
+        if( $done == false && $deamon_info['py_running'] && $Active_cloud ){
             self::sendToDaemon( 'execute' , $this->getLogicalId() , $Consignes ) ; 
             $done = true ; // si appel OK
         }
@@ -688,8 +731,12 @@ foreach (['00','01','02','03'] as $val) {
             }
         }
         
-        if( $done == false && $LocalFirst === false ){
-            $done = LocalGizwits::setConsignes( $this->getLogicalId() , $Consignes ) ;
+        if( $done == false && $deamon_info['node_running'] ){
+            $Consignes['command'] = $Consignes['attrs'] ;
+            $Consignes['cmd'] = 'setconsigne' ;
+            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ;
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ;
+            $done = self::sendToNodeDaemon( $Consignes, false ) ; // asynchrone. retour vers le callback
         }
         
         $this->checkAndUpdateCmd('IsOnLine', $done );
