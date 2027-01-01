@@ -88,6 +88,14 @@ try {
 		//require_once dirname(__FILE__) . '/../class/heatzy.class.php';
 		ajax::success( HttpGizwits::DeleteScheduler(init('Did'), init('Id') ) );
 	}
+	
+	if (init('action') == 'getDeamonStatus') {
+		$info = heatzy::deamon_info();
+		ajax::success(array(
+			'py_running'     => !empty($info['py_running']),
+			'node_running'   => !empty($info['node_running']),
+		));
+	}
 
 	throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . init('action'));
 	/*     * *********Catch exeption*************** */

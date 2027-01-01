@@ -319,11 +319,14 @@ foreach (['00','01','02','03'] as $val) {
         }
 
         // Les deux démons doivent être actifs pour que l'état soit OK
-        if ($py_running && $node_running) {
-            $return['state'] = 'ok';
-        }
         $return['py_running']   = $py_running;
         $return['node_running'] = $node_running;
+        if (
+                ($py_running   || !config::byKey('Activate_cloud','heatzy',true) )
+             && ($node_running || !config::byKey('Activate_local','heatzy',true) )
+            ) {
+            $return['state'] = 'ok';
+        }
 
         $return['launchable'] = 'ok';
         // Force le type de connexion (API/WS) si non valorisé
@@ -386,33 +389,41 @@ foreach (['00','01','02','03'] as $val) {
         }
 
         // --- 1. Lancement du démon Python ---
-        $path = realpath(dirname(__FILE__) . '/../../resources/heatzyd');
-        $cmd = system::getCmdPython3('heatzy') . " {$path}/heatzyd_cloud.py";
-        $cmd .= ' --loglevel '    . log::convertLogLevel(log::getLogLevel('heatzy'));
-        $cmd .= ' --socketport '  . config::byKey('socketport_cloud', 'heatzy', 55099);
-        $cmd .= ' --callback '    . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php';
-        $cmd .= ' --apikey '      . jeedom::getApiKey('heatzy');
-        $cmd .= ' --pid '         . jeedom::getTmpFolder('heatzy') . '/deamon_cloud.pid';
-        $cmd .= ' --appid '       . HttpGizwits::$HeatzyAppId;
-        $cmd .= ' --token '       . config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
-        $cmd .= ' --uid '         . config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
+        if( config::byKey('Activate_cloud','heatzy',true) ){
+            log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : start demon cloud...');
+            $path = realpath(dirname(__FILE__) . '/../../resources/heatzyd');
+            $cmd = system::getCmdPython3('heatzy') . " {$path}/heatzyd_cloud.py";
+            $cmd .= ' --loglevel '    . log::convertLogLevel(log::getLogLevel('heatzy'));
+            $cmd .= ' --socketport '  . config::byKey('socketport_cloud', 'heatzy', 55099);
+            $cmd .= ' --callback '    . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzy.php';
+            $cmd .= ' --apikey '      . jeedom::getApiKey('heatzy');
+            $cmd .= ' --pid '         . jeedom::getTmpFolder('heatzy') . '/deamon_cloud.pid';
+            $cmd .= ' --appid '       . HttpGizwits::$HeatzyAppId;
+            $cmd .= ' --token '       . config::byKey('UserToken', 'heatzy', 'xxx-token-xxx');
+            $cmd .= ' --uid '         . config::byKey('uid', 'heatzy', 'xxx-uid-xxx');
 
-        log::add('heatzy', 'info', 'Lancement démon Python');
-        exec($cmd . ' >> ' . log::getPathToLog('heatzy_daemon') . ' 2>&1 &');
+            log::add('heatzy', 'info', 'Lancement démon Python');
+            exec($cmd . ' >> ' . log::getPathToLog('heatzy_daemon') . ' 2>&1 &');
+        }
+        else
+            log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : Pas de démarrage cloud');
 
         // --- 2. Lancement du démon Node.js ---
-        $path_node = realpath(dirname(__FILE__) . '/../../resources/nodejs_daemon');
-        $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
-        //$cmd_node = 'node ' . $path_node . '/demon_node.js';
-      	$cmd_node = 'TZ=' . escapeshellarg(config::byKey('timezone', 'core', 'Europe/Paris')) . ' node ' . $path_node . '/demon_node.js';
-        $cmd_node .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
-        $cmd_node .= ' --socketport ' . config::byKey('socketport_node', 'heatzy', 55098);
-        $cmd_node .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzyNode.php';
-        $cmd_node .= ' --apikey ' . jeedom::getApiKey('heatzy');
-        $cmd_node .= ' --pid ' . $pid_file_node;
+        if( config::byKey('Activate_local','heatzy',true) ){
+            log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : start demon local...');
+            $path_node = realpath(dirname(__FILE__) . '/../../resources/nodejs_daemon');
+            $pid_file_node = jeedom::getTmpFolder('heatzy') . '/deamon_node.pid';
+            //$cmd_node = 'node ' . $path_node . '/demon_node.js';
+            $cmd_node = 'TZ=' . escapeshellarg(config::byKey('timezone', 'core', 'Europe/Paris')) . ' node ' . $path_node . '/demon_node.js';
+            $cmd_node .= ' --loglevel ' . log::convertLogLevel(log::getLogLevel('heatzy'));
+            $cmd_node .= ' --socketport ' . config::byKey('socketport_node', 'heatzy', 55098);
+            $cmd_node .= ' --callback ' . network::getNetworkAccess('internal', 'http:127.0.0.1:port:comp') . '/plugins/heatzy/core/php/jeeHeatzyNode.php';
+            $cmd_node .= ' --apikey ' . jeedom::getApiKey('heatzy');
+            $cmd_node .= ' --pid ' . $pid_file_node;
 
-        log::add('heatzy', 'info', 'Lancement démon Node.js');
-        exec($cmd_node . ' >> ' . log::getPathToLog('heatzy_node') . ' 2>&1 &');
+            log::add('heatzy', 'info', 'Lancement démon Node.js');
+            exec($cmd_node . ' >> ' . log::getPathToLog('heatzy_node') . ' 2>&1 &');
+        }
 
         // --- 3. Attente du démarrage effectif des DEUX démons ---
         $i = 0;
@@ -529,13 +540,24 @@ foreach (['00','01','02','03'] as $val) {
     }
     
     
-    public static function sendToNodeDaemon($_params, $_sync = false, $_timeout = 10) {
+    public static function sendToNodeDaemon($_cmd, $_ip, $_product_key, $_consignes, $_sync = false, $_timeout = 10) {
         $deamon_info = self::deamon_info();
         if ($deamon_info['node_running'] != 'ok') {
             throw new Exception("Le démon node n'est pas démarré");
         }
-        $_params['apikey'] = jeedom::getApiKey('heatzy');
-        $_params['sync']   = (bool) $_sync;
+        
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $_consignes='.var_export( $_consignes , true ));
+        
+        $_params['apikey']      = jeedom::getApiKey('heatzy');
+        $_params['sync']        = (bool) $_sync;
+        
+        $_params['cmd']         = (string) $_cmd ;
+        $_params['ip']          = (string) $_ip;
+        $_params['product_key'] = (string) $_product_key;
+        $_params['command']     = $_consignes;
+        
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' : $_params='.var_export( $_params , true ));
+                
         $payLoad = json_encode($_params);
 
         $socket = socket_create(AF_INET, SOCK_STREAM, SOL_TCP);
@@ -564,7 +586,7 @@ foreach (['00','01','02','03'] as $val) {
             socket_close($socket);
         }
 
-        //log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' $response :'.$response );
+        log::add('heatzy', 'debug', __METHOD__.'(ln '.__LINE__.')'.' $response :'.$response );
         
         $result = json_decode($response, true);
         if (!is_array($result) || $result['state'] !== 'ok') {
@@ -662,33 +684,41 @@ foreach (['00','01','02','03'] as $val) {
 //class heatzy extends eqLogic
     public function getConsignes() {
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
-        $LocalFirst = $this->getConfiguration('LocalFirst', true) ;
+        $LocalFirst   = $this->getConfiguration('LocalFirst', true) ;
+        $Active_cloud = $this->getConfiguration('Active_cloud', false) ;
         $deamon_info = self::deamon_info(); //$deamon_info['state'] == 'ok'
         $done = false ;
         
         if( $LocalFirst == true && $deamon_info['node_running'] ){
-            $Consignes['cmd'] = 'getconsigne' ;
-            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ; ;
-            $Consignes['ip'] = $this->getConfiguration('ip', true) ; ;
-            $done = self::sendToNodeDaemon($Consignes, false ) ;
+            /*$Consignes['cmd'] = 'getconsigne' ;
+            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ;
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ;*/
+            $done = self::sendToNodeDaemon('getconsigne', $this->getConfiguration('ip', true), $this->getConfiguration('product_key', true), '', true ) ;
         }
         
-        if( $done == false ){
+        if( $done === false && $deamon_info['py_running'] && $Active_cloud ){
+            // Il faut passer le demon en synchrone
+            //$done = self::sendToDaemon( 'execute' , $this->getLogicalId() , $Consignes ) ;
+        }
+        
+        if( $done === false ){
             $done = HttpGizwits::GetConsigne( $this->getLogicalId());
         }
         
-        if( $done == false && $deamon_info['node_running'] ){
-            $Consignes['cmd'] = 'getconsigne' ;
-            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ; ;
-            $Consignes['ip'] = $this->getConfiguration('ip', true) ; ;
-            $done = self::sendToNodeDaemon($Consignes, false ) ;
+        if( $done === false && $deamon_info['node_running'] ){
+            /*$Consignes['cmd'] = 'getconsigne' ;
+            $Consignes['product_key'] = $this->getConfiguration('product_key', true) ;
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ;*/
+            $done = self::sendToNodeDaemon('getconsigne', $this->getConfiguration('ip', true), $this->getConfiguration('product_key', true), '', true ) ;
         }
         
         // Si aucun mode n'a réussi
-        if( $done == false ){
+        if( $done === false ){
             log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Impossible de récupérer les infos');
-            //Appel local
+            $this->checkAndUpdateCmd('IsOnLine', false );
         }
+        else
+            $this->checkAndUpdateCmd('IsOnLine', true );
         
         //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $done ,true) );
         
@@ -703,25 +733,24 @@ foreach (['00','01','02','03'] as $val) {
         log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')');
         $LocalFirst   = $this->getConfiguration('LocalFirst', true) ;
         $Active_cloud = $this->getConfiguration('Active_cloud', false) ;
-                
-        $done = false ;
         $deamon_info = self::deamon_info(); //$deamon_info['state'] == 'ok'
-        $IsOnLine = $this->getCmd(null, 'IsOnLine')->execCmd() ;
+        $done = false ;
                 
         if( $LocalFirst == true && $deamon_info['node_running'] ){
-            $Consignes['command'] = $Consignes['attrs'] ;
+            /*$Consignes['command'] = $Consignes['attrs'] ;
             $Consignes['cmd'] = 'setconsigne' ;
             $Consignes['product_key'] = $this->getConfiguration('product_key', true) ;
-            $Consignes['ip'] = $this->getConfiguration('ip', true) ;
-            $done = self::sendToNodeDaemon( $Consignes, false ) ; // asynchrone. retour vers le callback
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ;*/
+            $done = self::sendToNodeDaemon('setconsigne', $this->getConfiguration('ip', true), $this->getConfiguration('product_key', true), $Consignes['attrs'], false ) ;
+            $this->updateHeatzyDid();
         }
 
-        if( $done == false && $deamon_info['py_running'] && $Active_cloud ){
+        if( $done === false && $deamon_info['py_running'] && $Active_cloud ){
             self::sendToDaemon( 'execute' , $this->getLogicalId() , $Consignes ) ; 
             $done = true ; // si appel OK
         }
 
-        if( $done == false && $Active_cloud ){
+        if( $done === false && $Active_cloud ){
             $Result = HttpGizwits::SetConsigne( $this->getLogicalId(), $Consignes);
             
             if( $Result != false && !isset($Result['error_message']) ){
@@ -731,21 +760,24 @@ foreach (['00','01','02','03'] as $val) {
             }
         }
         
-        if( $done == false && $deamon_info['node_running'] ){
-            $Consignes['command'] = $Consignes['attrs'] ;
+        if( $done === false && $deamon_info['node_running'] ){
+            /*$Consignes['command'] = $Consignes['attrs'] ;
             $Consignes['cmd'] = 'setconsigne' ;
             $Consignes['product_key'] = $this->getConfiguration('product_key', true) ;
-            $Consignes['ip'] = $this->getConfiguration('ip', true) ;
-            $done = self::sendToNodeDaemon( $Consignes, false ) ; // asynchrone. retour vers le callback
+            $Consignes['ip'] = $this->getConfiguration('ip', true) ;*/
+            $done = self::sendToNodeDaemon('setconsigne', $this->getConfiguration('ip', true), $this->getConfiguration('product_key', true), $Consignes['attrs'], false ) ;
         }
         
         $this->checkAndUpdateCmd('IsOnLine', $done );
         
         // Si aucun mode n'a réussi
-        if( $done == false ){
+        if( $done === false ){
             log::add('heatzy', 'error',  __METHOD__.'(ln '.__LINE__.')'.' : Impossible d\'executer l\'action');
             $this->setStatus('timeout','1');
+            $this->checkAndUpdateCmd('IsOnLine', false );
         }
+        else
+            $this->checkAndUpdateCmd('IsOnLine', true );
         
     }
   
@@ -762,6 +794,7 @@ foreach (['00','01','02','03'] as $val) {
         //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : cache='.cache::byKey('Heatzy_CptError')->getValue() );
 
         if( empty($aDevice) ) {
+            log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': empty($aDevice)' );
             /// Lecture de l'etat
             $aDevice = $this->getConsignes();
             if($aDevice === false) {
@@ -787,8 +820,7 @@ foreach (['00','01','02','03'] as $val) {
             $this->setConfiguration('lastCommunication', date('Y-m-d H:i:s', $aDevice['updated_at']));
         }
         
-        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.var_export( $aDevice ,true) );
-      
+        //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.' : '.'-'.var_export( $aDevice ,true) );
 
         if( $aDevice['attr']['mode'] == 'cft' ) {        /// Confort
             $KeyMode = 'Confort';
@@ -1183,7 +1215,7 @@ foreach (['00','01','02','03'] as $val) {
         else
             $eqLogic->checkAndUpdateCmd('IsOnLine_Local', 0 );
         
-        if( !empty( $origine ) )
+        if( in_array( $origine , array('cloud','local') ) )
             $eqLogic->setConfiguration('Active_'.$origine , true );
       
         $eqLogic->save();
@@ -1529,11 +1561,11 @@ foreach (['00','01','02','03'] as $val) {
             }
         }
       
-        sleep(30); // Ne pas interférer avec les appels à hh:mm:00
+        sleep(20); // Ne pas interférer avec les appels à hh:mm:00
 
         if( !cache::exist('Heatzy_Synchronize') ) cache::set( 'Heatzy_Synchronize' , 0) ;
       
-        // Si Synchronise depuis plus de 15min, on rénit (peut arriver si plantage dans synchronize)
+        // Si Synchronise depuis plus de 15min, on réinit (peut arriver si plantage dans synchronize)
         if( (strtotime(date("Y-m-d H:i:s")) - cache::byKey('Heatzy_Synchronize')->getValue()) > 900 && cache::byKey('Heatzy_Synchronize')->getValue() > 0 ){
             log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Réinit du cache Heatzy_Synchronize car > 600s (='.cache::byKey('Heatzy_Synchronize')->getValue().')' ) ;
             cache::set( 'Heatzy_Synchronize' , 0) ;
@@ -1550,8 +1582,8 @@ foreach (['00','01','02','03'] as $val) {
         if( $Freq_status > 0  ){ // Si param != off
             if( ( date("i") % $Freq_status ) == 0 ){ // Si on tombe bien sur le x minute
                 // Le synchronize permet d'aouter les nouveaux modules rattachés et de vérifier le statut online/offline
-                //$res = Synchro::SynchronizeHeatzy() ;
-                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchronize cron = '.$res );
+                $res = Synchro::SynchronizeHeatzy() ;
+                log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchronize cron = '.var_export($res, true) );
                 
                 // Le synchronize contient déjà un update (donc pas la peine d'aller plus loin)
                 return true ;
@@ -1592,7 +1624,7 @@ foreach (['00','01','02','03'] as $val) {
                             throw new Exception(__(' La commande refresh n\'a pas été trouvé ', __FILE__));
                         }
 
-                        $Cmd->execCmd();
+                        $Cmd->execCmd(); // cmd refresh
 
                         $mc = cache::byKey('heatzyWidgetmobile' . $heatzy->getId());
                         $mc->remove();
@@ -1613,7 +1645,7 @@ foreach (['00','01','02','03'] as $val) {
     * synchronisation
     */
     
-    public static function cron5() {        
+    public static function cron5() {
         //$res = heatzy::SynchronizeHeatzy() ;
         //log::add('heatzy', 'debug',  __METHOD__.'(ln '.__LINE__.')'.': Synchronize cron5 = '.$res );
     }

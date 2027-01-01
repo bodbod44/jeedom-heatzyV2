@@ -211,20 +211,15 @@ class Synchro {
                 }
                 
                 //  Le module a disparu du compte mais visible en local
-                if( $Activate_cloud && !in_array($heatzy->getLogicalId() , $aSearchDid_Cloud ) && in_array($heatzy->getLogicalId() , $aSearchDid_Local ) ){
-                        $heatzy->setConfiguration('Active_cloud' , false );
-                        $heatzy->save();
-
-                        //log::add('heatzy', 'error', 'Le module -'.$heatzy->getName().' a disparu du compte heatzy. Mais il reste actif sur le réseau local. Il sera piloté en mode dégradé' );   
+                if( !in_array($heatzy->getLogicalId() , $aSearchDid_Cloud ) ){
+                    $heatzy->setConfiguration('Active_cloud' , false );
+                    $heatzy->save();
                 }
                 
                 //  Le module est visible sur le compte mais disparu en local
-                if( $Activate_local && in_array($heatzy->getLogicalId() , $aSearchDid_Cloud ) && !in_array($heatzy->getLogicalId() , $aSearchDid_Local ) ){
-
-                        $heatzy->setConfiguration('Active_local' , false );
-                        $heatzy->save();
-
-                        //log::add('heatzy', 'error', 'Le module -'.$heatzy->getName().' a disparu du réseau local. Le mode pilotage est désactivé mais este pleinement opérationnel via le cloud' );   
+                if( !in_array($heatzy->getLogicalId() , $aSearchDid_Local ) ){
+                    $heatzy->setConfiguration('Active_local' , false );
+                    $heatzy->save();
                 }
             }
             //log::add('heatzy', 'debug', 'array_diff='.var_export( array_diff(eqLogic::byType('heatzy'), $aDevices ['devices']), true) );

@@ -97,7 +97,7 @@ const actions = {
         try {
             const state = await getState(device);
             //log('info', JSON.stringify(state, null, 2));
-            return {attr : JSON.stringify(state)} ;
+            return {attr : state} ;
         } finally {
             await device.destroy();
         }
@@ -108,7 +108,8 @@ const actions = {
             autoReconnect: false,
         });
         try {
-            const confirmed = await sendCommand(device, JSON.stringify(message.command) );
+            log('info', 'message.command=' + message.command );
+            const confirmed = await sendCommand(device, message.command );
             log('info', confirmed ? 'Command confirmed.' : 'Command sent but not confirmed.' );
         } finally {
             await device.destroy();

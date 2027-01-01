@@ -27,6 +27,12 @@ $deamon_info = heatzy::deamon_info();
 <form class="form-horizontal">
     <fieldset>
         <legend><i class="fa fa-list-ul"></i>{{Communication Cloud}}</legend>
+        <div class="form-group" style="display:<?php if(log::getLogLevel('heatzy') == 100) echo 'display' ; else echo 'none' ; ?>">
+            <label class="col-lg-4 control-label">{{Activation du démon cloud}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Activation du démon cloud)}}"></i></sup></label>
+            <div class="col-lg-6">
+                <input type="checkbox" class="configKey form-control" data-l1key="Activate_cloud" />
+            </div>
+        </div>
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Email}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Email du compte heatzy)}}"></i></sup></label>
             <div class="col-lg-6">
@@ -60,14 +66,9 @@ $deamon_info = heatzy::deamon_info();
         <div class="form-group">
             <label class="col-lg-4 control-label">{{Statut du démon cloud}}</label>
             <div class="col-lg-6">
-                <?php
-                //$deamon_info = heatzy::deamon_info();
-                if (isset($deamon_info['py_running']) && $deamon_info['py_running'] ) {
-                    echo '<span class="label label-success" style="font-size:1em;">{{OK}}</span>';
-                } else {
-                    echo '<span class="label label-danger" style="font-size:1em;">{{NOK}}</span>';
-                }
-                ?>
+                <span id="status_cloud" class="label label-<?= !empty($deamon_info['py_running']) ? 'success' : 'danger' ?>" style="font-size:1em;">
+                    <?= !empty($deamon_info['py_running']) ? '{{OK}}' : '{{NOK}}' ?>
+                </span>
             </div>
         </div>
         <div class="form-group" id="socketport_cloud">
@@ -79,20 +80,21 @@ $deamon_info = heatzy::deamon_info();
     </fieldset>
     
     <fieldset>
-        <legend><i class="fa fa-list-ul"></i>{{Demon Local (LAN)}}</legend>
-            <div class="form-group">
-                <label class="col-lg-4 control-label">{{Statut du démon local}}</label>
-                <div class="col-lg-6">
-                    <?php
-                    //$deamon_info = heatzy::deamon_info();
-                    if (isset($deamon_info['node_running']) && $deamon_info['node_running'] ) {
-                        echo '<span class="label label-success" style="font-size:1em;">{{OK}}</span>';
-                    } else {
-                        echo '<span class="label label-danger" style="font-size:1em;">{{NOK}}</span>';
-                    }
-                    ?>
-                </div>
+        <legend><i class="fa fa-list-ul"></i>{{Communication locale (LAN)}}</legend>
+        <div class="form-group" style="display:<?php if(log::getLogLevel('heatzy') == 100) echo 'display' ; else echo 'none' ; ?>">
+            <label class="col-lg-4 control-label">{{Activation du démon local}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Activation du démon local)}}"></i></sup></label>
+            <div class="col-lg-6">
+                <input type="checkbox" class="configKey form-control" data-l1key="Activate_local" />
             </div>
+        </div>
+        <div class="form-group">
+            <label class="col-lg-4 control-label">{{Statut du démon local}}</label>
+            <div class="col-lg-6">
+                <span id="status_local" class="label label-<?= !empty($deamon_info['node_running']) ? 'success' : 'danger' ?>" style="font-size:1em;">
+                    <?= !empty($deamon_info['node_running']) ? '{{OK}}' : '{{NOK}}' ?>
+                </span>
+            </div>
+        </div>
         <div class="form-group" id="socketport_cloud">
             <label class="col-lg-4 control-label">{{Port demon local}}&nbsp;<sup><i class="fas fa-question-circle tooltips" title="{{Port utilisé pour le demon local.<br> Si vous le videz, le plugin ira le valoriser avec un port non utilisé}}"></i></sup></label>
             <div class="col-lg-6">
@@ -398,6 +400,15 @@ $('a#bt_savePluginLogConfig').on('click', function() {
     //$('#div_alert').showAlert({message: 'FIN', level: 'info'});
 });
 
+$('a#bt_savePluginConfig').on('click', function() { 
+
+  //$('#div_alert').showAlert({message: 'Relance du demon...', level: 'info'});
+  $.fn.showAlert({message: 'Relance du demon...', level: 'info'});
+  //sleep( 3000 ) ;
+  asyncCall() ;
+    //$('#div_alert').showAlert({message: 'FIN', level: 'info'});
+});
+
 async function asyncCall() {
     await AppelAJAXStart();
 }
@@ -519,5 +530,44 @@ jeedom.config.load({
         console.error(error);
     }
 });
+
+
+function setStatus(selector, running) {
+    $(selector)
+        .removeClass('label-success label-danger')
+        .addClass(running ? 'label-success' : 'label-danger')
+        .text(running ? '{{OK}}' : '{{NOK}}');
+}
+
+function refreshDeamonStatus(updateCheckboxes) {
+    $.ajax({
+        type: "POST",
+        url: "plugins/heatzy/core/ajax/heatzy.ajax.php",
+        data: { action: "getDeamonStatus" },
+        dataType: 'json',
+        global: false,
+        error: function (request, status, error) {
+            handleAjaxError(request, status, error);
+        },
+        success: function (data) {
+            if (data.state != 'ok') {
+                $.fn.showAlert({message: data.result, level: 'danger'});
+                return;
+            }
+            setStatus('#status_cloud', data.result.py_running);
+            setStatus('#status_local', data.result.node_running);
+        }
+    });
+}
+
+// Actualisation périodique des labels
+if (window.heatzyStatusTimer) clearInterval(window.heatzyStatusTimer);
+window.heatzyStatusTimer = setInterval(function () {
+    if ($('#status_cloud').length === 0) {   // page ou modale fermée
+        clearInterval(window.heatzyStatusTimer);
+        return;
+    }
+    refreshDeamonStatus(false);
+}, 5000);
 
 </script>
